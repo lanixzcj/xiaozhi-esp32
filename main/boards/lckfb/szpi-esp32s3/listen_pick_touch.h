@@ -27,6 +27,7 @@ public:
     ListenPickTouch& operator=(const ListenPickTouch&) = delete;
 
     void Initialize();
+    void RequestEnter();
     void RequestExit();
     bool IsVisible() const { return visible_.load(); }
 

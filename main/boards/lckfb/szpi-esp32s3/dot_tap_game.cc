@@ -35,20 +35,14 @@ constexpr Place kMixed[DotTapSession::kDots] = {
 };
 // Same colors as kMixed, flung toward the edges (some sit slightly off-screen).
 constexpr Place kScattered[DotTapSession::kDots] = {
-    {-18, -22, kYellow}, {246, 186, kYellow}, {124, 92, kRed},
-    {236, -16, kRed}, {-20, 170, kBlue},
+    {-18, -22, kYellow}, {246, 186, kYellow}, {124, 92, kRed}, {236, -16, kRed}, {-20, 170, kBlue},
 };
 constexpr Place kCross[DotTapSession::kDots] = {
-    {128, 6, kBlue}, {16, 88, kRed}, {128, 88, kYellow},
-    {240, 88, kRed}, {128, 170, kBlue},
+    {128, 6, kBlue}, {16, 88, kRed}, {128, 88, kYellow}, {240, 88, kRed}, {128, 170, kBlue},
 };
 
-void SetX(void* object, int32_t value) {
-    lv_obj_set_x(static_cast<lv_obj_t*>(object), value);
-}
-void SetY(void* object, int32_t value) {
-    lv_obj_set_y(static_cast<lv_obj_t*>(object), value);
-}
+void SetX(void* object, int32_t value) { lv_obj_set_x(static_cast<lv_obj_t*>(object), value); }
+void SetY(void* object, int32_t value) { lv_obj_set_y(static_cast<lv_obj_t*>(object), value); }
 void SetScale(void* object, int32_t value) {
     lv_obj_set_style_transform_scale(static_cast<lv_obj_t*>(object), value, 0);
 }
@@ -209,8 +203,7 @@ void DotTapGame::Initialize() {
             const bool was_down = self->pressed_.exchange(false);
             const uint32_t held = uint32_t(now - self->pressed_at_.load());
             if (code == LV_EVENT_RELEASED && target == self->restart_ && was_down &&
-                held >= DotTapSession::kParentHoldMs &&
-                !self->action_pending_.exchange(true)) {
+                held >= DotTapSession::kParentHoldMs && !self->action_pending_.exchange(true)) {
                 Application::GetInstance().Schedule([self]() {
                     self->Restart();
                     self->action_pending_.store(false);
@@ -321,6 +314,10 @@ void DotTapGame::Enter() {
     RequestRound(lv_tick_get());
 }
 
+void DotTapGame::RequestEnter() {
+    Application::GetInstance().Schedule([this]() { Enter(); });
+}
+
 void DotTapGame::RequestExit() {
     Application::GetInstance().Schedule([this]() { Exit(); });
 }
@@ -344,7 +341,7 @@ void DotTapGame::Exit() {
     lv_obj_add_flag(panel_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(rest_, LV_OBJ_FLAG_HIDDEN);
     UpdateEntryPosition();
-    lv_obj_remove_flag(entry_, LV_OBJ_FLAG_HIDDEN);
+    RevealHomeEntry(entry_);
     Application::GetInstance().EndLocalInteraction();
 }
 
@@ -369,8 +366,8 @@ void DotTapGame::Poll() {
         } else {
             read_failures_ = 0;
             have_accel = true;
-            const bool shake_page = page == DotTapSession::Page::Mixed ||
-                                    page == DotTapSession::Page::Custom;
+            const bool shake_page =
+                page == DotTapSession::Page::Mixed || page == DotTapSession::Page::Custom;
             if (shake_.Feed(ax, ay, az, now) && shake_page) {
                 shook = true;
             }
@@ -526,10 +523,9 @@ void DotTapGame::Action(uint32_t generation, int index) {
         rounds_.Take(round);
         ShowCustom(round);
         RequestRound(now);
-        PlayCue(CueFor(round.dots[0].color == DotRound::Color::Red
-                           ? kRed
-                           : round.dots[0].color == DotRound::Color::Blue ? kBlue
-                                                                          : kYellow));
+        PlayCue(CueFor(round.dots[0].color == DotRound::Color::Red    ? kRed
+                       : round.dots[0].color == DotRound::Color::Blue ? kBlue
+                                                                      : kYellow));
         return;
     }
     if (!session_.Tap(lv_tick_get(), index)) {
@@ -550,10 +546,9 @@ void DotTapGame::Action(uint32_t generation, int index) {
         after == before) {
         if (before == DotTapSession::Page::Custom && index >= 0 && index < custom_.count) {
             const auto color = custom_.dots[index].color;
-            PlayCue(CueFor(color == DotRound::Color::Red
-                               ? kRed
-                               : color == DotRound::Color::Blue ? kBlue
-                                                                : kYellow));
+            PlayCue(CueFor(color == DotRound::Color::Red    ? kRed
+                           : color == DotRound::Color::Blue ? kBlue
+                                                            : kYellow));
             Bounce(index);
             return;
         }
@@ -620,10 +615,9 @@ void DotTapGame::ShowCustom(const DotRound& round) {
             continue;
         }
         const auto& dot = round.dots[i];
-        const uint32_t color = dot.color == DotRound::Color::Red
-                                   ? kRed
-                                   : dot.color == DotRound::Color::Blue ? kBlue
-                                                                        : kYellow;
+        const uint32_t color = dot.color == DotRound::Color::Red    ? kRed
+                               : dot.color == DotRound::Color::Blue ? kBlue
+                                                                    : kYellow;
         const uint32_t delay = uint32_t(rank[i]) * uint32_t(round.gap_ms);
         if (delay > last_delay) {
             last_delay = delay;

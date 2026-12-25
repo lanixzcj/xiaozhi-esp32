@@ -115,6 +115,9 @@ void ClockTool::Enter() {
     lv_obj_move_foreground(panel_);
     Tick();
 }
+void ClockTool::RequestEnter() {
+    Application::GetInstance().Schedule([this]() { Enter(); });
+}
 void ClockTool::RequestExit() {
     Application::GetInstance().Schedule([this]() { Exit(); });
 }
@@ -124,6 +127,6 @@ void ClockTool::Exit() {
         return;
     visible_.store(false);
     lv_obj_add_flag(panel_, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(entry_, LV_OBJ_FLAG_HIDDEN);
+    RevealHomeEntry(entry_);
 }
 #endif
