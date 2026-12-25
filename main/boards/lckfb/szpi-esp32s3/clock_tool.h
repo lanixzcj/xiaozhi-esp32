@@ -13,6 +13,7 @@ public:
     using Now = time_t (*)();
     explicit ClockTool(Display* display, Now now = nullptr) : display_(display), now_(now) {}
     void Initialize();
+    void RequestEnter();
     void RequestExit();
     bool IsVisible() const { return visible_.load(); }
 
