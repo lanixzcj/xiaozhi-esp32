@@ -41,9 +41,6 @@ lv_obj_t* Button(lv_obj_t* parent, const char* text, int x, int y, int w, int h)
     return obj;
 }
 
-void SetScale(void* object, int32_t value) {
-    lv_obj_set_style_transform_scale(static_cast<lv_obj_t*>(object), value, 0);
-}
 }  // namespace
 
 MusicBoxGame::MusicBoxGame(Display* display) : display_(display) {}
@@ -112,19 +109,9 @@ void MusicBoxGame::UpdateEntryPosition() { PositionHomeEntry(entry_, display_, 2
 void MusicBoxGame::Pulse() {
     if (playing_ < 0)
         return;
-    lv_anim_delete(cards_[playing_], SetScale);
-    lv_anim_t anim;
-    lv_anim_init(&anim);
-    lv_anim_set_var(&anim, cards_[playing_]);
-    lv_anim_set_exec_cb(&anim, SetScale);
-    lv_anim_set_values(&anim, LV_SCALE_NONE, LV_SCALE_NONE + 18);
-    lv_anim_set_duration(&anim, 140);
-    lv_anim_set_reverse_duration(&anim, 160);
-    lv_anim_start(&anim);
-    lv_anim_delete(beat_, SetScale);
-    lv_anim_set_var(&anim, beat_);
-    lv_anim_set_values(&anim, LV_SCALE_NONE, LV_SCALE_NONE + 40);
-    lv_anim_start(&anim);
+    const bool bright = ((lv_tick_get() / 280) % 2) == 0;
+    lv_obj_set_style_outline_width(cards_[playing_], bright ? 6 : 3, 0);
+    lv_obj_set_style_bg_color(beat_, lv_color_hex(bright ? 0xF5C400 : 0xE2DFC4), 0);
 }
 
 void MusicBoxGame::Play(int index) {

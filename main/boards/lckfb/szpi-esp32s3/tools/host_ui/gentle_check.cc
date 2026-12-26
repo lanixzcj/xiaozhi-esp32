@@ -110,7 +110,7 @@ int main(int argc, char** argv) {
     assert(app.sounds >= 1);
     assert(app.last == gentle_play_sounds::Get(gentle_play_sounds::Cue::Pop));
     app.audio.busy = false;
-    Click(lv_obj_get_child(bubble_panel, 8));
+    Click(lv_obj_get_child(bubble_panel, lv_obj_get_child_count(bubble_panel) - 1));
     Advance(40);
     assert(!bubbles.IsVisible() && !app.active);
 
@@ -182,7 +182,7 @@ int main(int argc, char** argv) {
     Click(bubble_entry);
     Advance(40);
     Advance(180000);
-    auto rest = lv_obj_get_child(bubble_panel, 7);
+    auto rest = lv_obj_get_child(bubble_panel, 6);
     assert(!lv_obj_has_flag(rest, LV_OBJ_FLAG_HIDDEN));
     auto restart = lv_obj_get_child(rest, 2);
     Hold(restart, 200);

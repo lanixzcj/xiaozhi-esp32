@@ -80,17 +80,17 @@ void ToyShelf::Initialize() {
         return;
     ToyShelfOwnsHome() = true;
     HideRegisteredHomeEntries();
-    entry_ = Button(lv_layer_top(), "玩具", kHomeToyX, kHomeToyY, kHomeToyW, kHomeToyH);
+    entry_ = Button(lv_layer_top(), "玩具", kHomeToyX, 30, kHomeToyW, kHomeToyH);
     lv_obj_set_style_text_font(entry_, &animal_game_font, 0);
-    lv_obj_set_style_radius(entry_, 18, 0);
-    PositionToyEntry(entry_);
-    auto lid = Box(entry_, 18, 12, 36, 14, 0xC9B48A);
-    lv_obj_set_style_radius(lid, 5, 0);
+    lv_obj_set_style_radius(entry_, 14, 0);
+    PositionToyEntry(entry_, display_);
+    auto lid = Box(entry_, 10, 8, 22, 10, 0xC9B48A);
+    lv_obj_set_style_radius(lid, 4, 0);
     lv_obj_remove_flag(lid, LV_OBJ_FLAG_CLICKABLE);
-    auto box = Box(entry_, 14, 24, 44, 26, 0xE8C98A);
-    lv_obj_set_style_radius(box, 6, 0);
+    auto box = Box(entry_, 8, 16, 26, 20, 0xE8C98A);
+    lv_obj_set_style_radius(box, 4, 0);
     lv_obj_remove_flag(box, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_align(lv_obj_get_child(entry_, 0), LV_ALIGN_RIGHT_MID, -18, 0);
+    lv_obj_align(lv_obj_get_child(entry_, 0), LV_ALIGN_RIGHT_MID, -8, 0);
 
     panel_ = Box(lv_layer_top(), 0, 0, 320, 240, kPaper);
     lv_obj_set_style_text_font(panel_, &animal_game_font, 0);
@@ -228,7 +228,7 @@ void ToyShelf::CloseShelf() {
     visible_.store(false);
     waiting_ = false;
     lv_obj_add_flag(panel_, LV_OBJ_FLAG_HIDDEN);
-    PositionToyEntry(entry_);
+    PositionToyEntry(entry_, display_);
     lv_obj_remove_flag(entry_, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -298,7 +298,7 @@ void ToyShelf::Poll() {
         return;
     }
     if (!visible_.load() && !waiting_ && entry_ && !AnyPlayVisible()) {
-        PositionToyEntry(entry_);
+        PositionToyEntry(entry_, display_);
         lv_obj_remove_flag(entry_, LV_OBJ_FLAG_HIDDEN);
     }
 }

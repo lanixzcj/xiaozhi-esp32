@@ -90,8 +90,8 @@ int main(int argc, char** argv) {
         }
     }
     assert(toy);
-    assert(lv_obj_get_x(toy) == 80 && lv_obj_get_y(toy) == 136);
-    assert(lv_obj_get_width(toy) == 160 && lv_obj_get_height(toy) == 60);
+    assert(lv_obj_get_x(toy) == 8 && lv_obj_get_y(toy) == display.GetTopBarBottom() + 6);
+    assert(lv_obj_get_width(toy) == 96 && lv_obj_get_height(toy) == 44);
     lv_area_t bounds;
     lv_obj_get_coords(toy, &bounds);
     assert(bounds.y1 >= display.GetTopBarBottom());

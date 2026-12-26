@@ -40,9 +40,6 @@ lv_obj_t* Button(lv_obj_t* parent, const char* text, int x, int y, int w, int h)
     lv_obj_center(label);
     return obj;
 }
-void SetScale(void* object, int32_t value) {
-    lv_obj_set_style_transform_scale(static_cast<lv_obj_t*>(object), value, 0);
-}
 }  // namespace
 
 TiltBallGame::TiltBallGame(Display* display, AccelSource* accel)
@@ -104,7 +101,7 @@ void TiltBallGame::Initialize() {
                 });
             }
         },
-        33, this);
+        50, this);
 }
 
 void TiltBallGame::UpdateEntryPosition() { PositionHomeEntry(entry_, display_, 4, 0); }
@@ -119,7 +116,7 @@ void TiltBallGame::PlaceStars() {
     for (int i = 0; i < kStars; ++i) {
         MoveStar(i);
         sparkle_until_[i] = 0;
-        lv_obj_set_style_transform_scale(stars_[i], LV_SCALE_NONE, 0);
+        lv_obj_set_style_bg_color(stars_[i], lv_color_hex(kStarColor[i]), 0);
     }
 }
 
@@ -253,14 +250,17 @@ void TiltBallGame::Poll() {
         y_ = 240.f - kBall - 4.f;
         vy_ = -std::fabs(vy_) * 0.4f;
     }
-    lv_obj_set_pos(ball_, int(x_ + 0.5f), int(y_ + 0.5f));
+    const int ball_x = int(x_ + 0.5f);
+    const int ball_y = int(y_ + 0.5f);
+    if (lv_obj_get_x(ball_) != ball_x || lv_obj_get_y(ball_) != ball_y)
+        lv_obj_set_pos(ball_, ball_x, ball_y);
     const float cx = x_ + kBall / 2.f;
     const float cy = y_ + kBall / 2.f;
     for (int i = 0; i < kStars; ++i) {
         if (sparkle_until_[i] && now >= sparkle_until_[i]) {
             sparkle_until_[i] = 0;
             MoveStar(i);
-            lv_obj_set_style_transform_scale(stars_[i], LV_SCALE_NONE, 0);
+            lv_obj_set_style_bg_color(stars_[i], lv_color_hex(kStarColor[i]), 0);
         }
         if (sparkle_until_[i])
             continue;
@@ -270,21 +270,12 @@ void TiltBallGame::Poll() {
         const float dy = cy - sy;
         if (dx * dx + dy * dy < 42.f * 42.f) {
             sparkle_until_[i] = now + 420;
-            lv_anim_t anim;
-            lv_anim_init(&anim);
-            lv_anim_set_var(&anim, stars_[i]);
-            lv_anim_set_exec_cb(&anim, SetScale);
-            lv_anim_set_values(&anim, LV_SCALE_NONE, LV_SCALE_NONE + 50);
-            lv_anim_set_duration(&anim, 160);
-            lv_anim_set_reverse_duration(&anim, 180);
-            lv_anim_start(&anim);
+            lv_obj_set_style_bg_color(stars_[i], lv_color_hex(0xFFF4B0), 0);
             if (app.GetAudioService().IsPlaybackIdle())
                 app.PlayLocalInteractionSound(
                     gentle_play_sounds::Get(gentle_play_sounds::Cue::StarHit));
         }
     }
-    lv_obj_move_foreground(ball_);
-    lv_obj_move_foreground(back_);
 }
 
 void TiltBallGame::Event(lv_event_t* event) {

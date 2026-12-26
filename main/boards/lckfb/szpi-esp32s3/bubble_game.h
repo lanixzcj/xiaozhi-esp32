@@ -13,7 +13,7 @@
 // Tilt uses the same QMI8658 mapping as the dot game when the chip is present.
 class BubbleGame {
 public:
-    static constexpr int kBubbles = 6;
+    static constexpr int kBubbles = 5;
     BubbleGame(Display* display, AccelSource* accel);
     BubbleGame(const BubbleGame&) = delete;
     BubbleGame& operator=(const BubbleGame&) = delete;
@@ -32,6 +32,8 @@ private:
         uint32_t color = 0;
         bool alive = false;
         uint32_t respawn_at = 0;
+        int drawn_x = -1;
+        int drawn_y = -1;
     };
 
     Display* display_;

@@ -11,9 +11,9 @@ LV_FONT_DECLARE(animal_game_font);
 namespace {
 constexpr uint32_t kPaper = 0xEAF6FF;
 constexpr uint32_t kInk = 0x41382F;
-constexpr uint32_t kColors[BubbleGame::kBubbles] = {0xF7B6D2, 0xF8E08A, 0xA9D8F5,
-                                                    0xC9B6F2, 0xB7E3C0, 0xF6C7A1};
-constexpr float kSizes[BubbleGame::kBubbles] = {68, 58, 74, 54, 64, 60};
+constexpr uint32_t kColors[BubbleGame::kBubbles] = {0xF7B6D2, 0xF8E08A, 0xA9D8F5, 0xC9B6F2,
+                                                    0xB7E3C0};
+constexpr float kSizes[BubbleGame::kBubbles] = {64, 56, 68, 52, 60};
 
 lv_obj_t* Box(lv_obj_t* parent, int x, int y, int w, int h, uint32_t color) {
     auto obj = lv_obj_create(parent);
@@ -65,12 +65,20 @@ void BubbleGame::Initialize() {
         auto bubble = lv_obj_create(panel_);
         lv_obj_remove_style_all(bubble);
         lv_obj_set_style_radius(bubble, LV_RADIUS_CIRCLE, 0);
-        lv_obj_set_style_bg_opa(bubble, LV_OPA_70, 0);
+        lv_obj_set_style_bg_opa(bubble, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(bubble, 3, 0);
         lv_obj_set_style_border_color(bubble, lv_color_hex(0xFFFFFF), 0);
-        lv_obj_set_style_border_opa(bubble, LV_OPA_80, 0);
+        lv_obj_set_style_border_opa(bubble, LV_OPA_COVER, 0);
         lv_obj_add_flag(bubble, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_remove_flag(bubble, LV_OBJ_FLAG_SCROLLABLE);
+        auto shine = lv_obj_create(bubble);
+        lv_obj_remove_style_all(shine);
+        lv_obj_set_size(shine, 10, 10);
+        lv_obj_set_pos(shine, 12, 10);
+        lv_obj_set_style_radius(shine, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(shine, lv_color_hex(0xFFFFFF), 0);
+        lv_obj_set_style_bg_opa(shine, LV_OPA_COVER, 0);
+        lv_obj_remove_flag(shine, LV_OBJ_FLAG_CLICKABLE);
         bubbles_[i] = bubble;
     }
     ripple_ = lv_obj_create(panel_);
@@ -79,6 +87,7 @@ void BubbleGame::Initialize() {
     lv_obj_set_style_bg_opa(ripple_, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(ripple_, 3, 0);
     lv_obj_set_style_border_color(ripple_, lv_color_hex(0x7EB6D9), 0);
+    lv_obj_set_style_border_opa(ripple_, LV_OPA_COVER, 0);
     lv_obj_remove_flag(ripple_, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(ripple_, LV_OBJ_FLAG_HIDDEN);
     rest_ = Box(panel_, 0, 0, 320, 240, 0xFFF8EA);
@@ -112,7 +121,7 @@ void BubbleGame::Initialize() {
                 });
             }
         },
-        33, this);
+        55, this);
 }
 
 void BubbleGame::UpdateEntryPosition() { PositionHomeEntry(entry_, display_, 0, 0); }
@@ -123,10 +132,14 @@ void BubbleGame::Spawn(int index, uint32_t now) {
     bubble.color = kColors[index];
     bubble.x = float(8 + NextRand() % uint32_t(320 - int(bubble.size) - 16));
     bubble.y = float(48 + NextRand() % uint32_t(240 - int(bubble.size) - 56));
-    bubble.vx = ((NextRand() % 17) - 8) * 1.6f;
-    bubble.vy = ((NextRand() % 13) - 6) * 1.4f;
+    bubble.vx = ((NextRand() % 9) - 4) * 4.0f;
+    bubble.vy = ((NextRand() % 7) - 3) * 3.5f;
     bubble.alive = true;
     bubble.respawn_at = now;
+    bubble.drawn_x = -1;
+    bubble.drawn_y = -1;
+    lv_obj_set_size(bubbles_[index], int(bubble.size), int(bubble.size));
+    lv_obj_set_style_bg_color(bubbles_[index], lv_color_hex(bubble.color), 0);
     ShowBubble(index);
 }
 
@@ -135,20 +148,24 @@ void BubbleGame::ShowBubble(int index) {
     auto* obj = bubbles_[index];
     if (!bubble.alive) {
         lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
+        bubble.drawn_x = -1;
+        bubble.drawn_y = -1;
         return;
     }
     lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_size(obj, int(bubble.size), int(bubble.size));
-    lv_obj_set_pos(obj, int(bubble.x), int(bubble.y));
-    lv_obj_set_style_bg_color(obj, lv_color_hex(bubble.color), 0);
+    const int x = int(bubble.x);
+    const int y = int(bubble.y);
+    if (x == bubble.drawn_x && y == bubble.drawn_y)
+        return;
+    bubble.drawn_x = x;
+    bubble.drawn_y = y;
+    lv_obj_set_pos(obj, x, y);
 }
 
 void BubbleGame::Ripple(int x, int y, int size, uint32_t now) {
     lv_obj_remove_flag(ripple_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_size(ripple_, size, size);
     lv_obj_set_pos(ripple_, x - size / 2, y - size / 2);
-    lv_obj_set_style_border_opa(ripple_, LV_OPA_70, 0);
-    lv_obj_move_foreground(ripple_);
     lv_obj_move_foreground(back_);
     ripple_until_ = now + 280;
 }
@@ -264,9 +281,6 @@ void BubbleGame::Poll() {
     if (ripple_until_ && now >= ripple_until_) {
         lv_obj_add_flag(ripple_, LV_OBJ_FLAG_HIDDEN);
         ripple_until_ = 0;
-    } else if (ripple_until_) {
-        const int grow = 18 + int((280 - (ripple_until_ - now)) / 8);
-        lv_obj_set_size(ripple_, grow, grow);
     }
     for (int i = 0; i < kBubbles; ++i) {
         auto& bubble = body_[i];
@@ -277,10 +291,18 @@ void BubbleGame::Poll() {
         }
         bubble.vx += (pull_x / 1000.f) * 90.f * dt;
         bubble.vy += (pull_y / 1000.f) * 90.f * dt;
-        bubble.vx += std::sin((now + i * 400) / 700.f) * 4.f * dt;
-        bubble.vy += std::cos((now + i * 250) / 900.f) * 3.f * dt;
-        bubble.vx *= 0.992f;
-        bubble.vy *= 0.992f;
+        bubble.vx += std::sin((now + i * 400) / 700.f) * 2.f * dt;
+        bubble.vy += std::cos((now + i * 250) / 900.f) * 1.5f * dt;
+        bubble.vx *= 0.996f;
+        bubble.vy *= 0.996f;
+        if (bubble.vx > 28.f)
+            bubble.vx = 28.f;
+        else if (bubble.vx < -28.f)
+            bubble.vx = -28.f;
+        if (bubble.vy > 24.f)
+            bubble.vy = 24.f;
+        else if (bubble.vy < -24.f)
+            bubble.vy = -24.f;
         bubble.x += bubble.vx * dt;
         bubble.y += bubble.vy * dt;
         const float max_x = 320.f - bubble.size - 4.f;
@@ -301,7 +323,6 @@ void BubbleGame::Poll() {
         }
         ShowBubble(i);
     }
-    lv_obj_move_foreground(back_);
 }
 
 void BubbleGame::Event(lv_event_t* event) {

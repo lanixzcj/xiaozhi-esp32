@@ -11,10 +11,9 @@ inline constexpr int kHomeEntryRows = 5;
 inline constexpr int kHomeEntryWidth = 72;
 inline constexpr int kHomeEntryRightX = 240;
 inline constexpr int kHomeEntryLeftX = 164;
-inline constexpr int kHomeToyW = 160;
-inline constexpr int kHomeToyH = 60;
-inline constexpr int kHomeToyX = (320 - kHomeToyW) / 2;
-inline constexpr int kHomeToyY = 136;
+inline constexpr int kHomeToyW = 96;
+inline constexpr int kHomeToyH = 44;
+inline constexpr int kHomeToyX = 8;
 
 inline bool& ToyShelfOwnsHome() {
     static bool owns = false;
@@ -75,9 +74,9 @@ inline void PositionHomeEntry(lv_obj_t* entry, Display* display, int row, int co
     lv_obj_set_y(entry, top + row * (height + 3));
 }
 
-inline void PositionToyEntry(lv_obj_t* entry) {
-    if (!entry)
+inline void PositionToyEntry(lv_obj_t* entry, Display* display) {
+    if (!entry || !display)
         return;
-    lv_obj_set_pos(entry, kHomeToyX, kHomeToyY);
+    lv_obj_set_pos(entry, kHomeToyX, display->GetTopBarBottom() + 6);
     lv_obj_set_size(entry, kHomeToyW, kHomeToyH);
 }
