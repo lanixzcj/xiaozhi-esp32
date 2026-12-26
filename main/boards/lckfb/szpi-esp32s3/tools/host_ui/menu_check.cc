@@ -90,16 +90,19 @@ int main(int argc, char** argv) {
         }
     }
     assert(toy);
-    assert(lv_obj_get_x(toy) == 216 && lv_obj_get_y(toy) == 148);
-    assert(lv_obj_get_width(toy) == 96 && lv_obj_get_height(toy) == 48);
+    assert(lv_obj_get_x(toy) == 80 && lv_obj_get_y(toy) == 136);
+    assert(lv_obj_get_width(toy) == 160 && lv_obj_get_height(toy) == 60);
     lv_area_t bounds;
     lv_obj_get_coords(toy, &bounds);
+    assert(bounds.y1 >= display.GetTopBarBottom());
     assert(bounds.y2 < 200);
     int visible_home = 0;
     for (uint32_t i = 0; i < count; ++i) {
         auto child = lv_obj_get_child(layer, i);
-        if (!lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_y(child) < 200 &&
-            lv_obj_get_width(child) <= 100)
+        if (!lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_width(child) == 320 &&
+            lv_obj_get_height(child) == 240)
+            continue;
+        if (!lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_y(child) < 200)
             ++visible_home;
     }
     assert(visible_home == 1);

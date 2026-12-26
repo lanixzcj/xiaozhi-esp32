@@ -11,10 +11,10 @@ inline constexpr int kHomeEntryRows = 5;
 inline constexpr int kHomeEntryWidth = 72;
 inline constexpr int kHomeEntryRightX = 240;
 inline constexpr int kHomeEntryLeftX = 164;
-inline constexpr int kHomeToyX = 216;
-inline constexpr int kHomeToyY = 148;
-inline constexpr int kHomeToyW = 96;
-inline constexpr int kHomeToyH = 48;
+inline constexpr int kHomeToyW = 160;
+inline constexpr int kHomeToyH = 60;
+inline constexpr int kHomeToyX = (320 - kHomeToyW) / 2;
+inline constexpr int kHomeToyY = 136;
 
 inline bool& ToyShelfOwnsHome() {
     static bool owns = false;

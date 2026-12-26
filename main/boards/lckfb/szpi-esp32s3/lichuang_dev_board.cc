@@ -62,6 +62,18 @@ public:
                         0.0f),
           pca9557_(pca9557) {}
 
+    // Boot quietly for nighttime testing. Cap the live codec volume only;
+    // do not rewrite the saved NVS value, so a later volume change still works.
+    void Start() override {
+        AudioCodec::Start();
+        constexpr int kBootVolumeCap = 20;
+        if (output_volume_ > kBootVolumeCap) {
+            ESP_LOGI(TAG, "Capping boot volume from %d to %d without changing NVS", output_volume_,
+                     kBootVolumeCap);
+            output_volume_ = kBootVolumeCap;
+        }
+    }
+
     virtual void EnableOutput(bool enable) override {
         BoxAudioCodec::EnableOutput(enable);
         if (enable) {
