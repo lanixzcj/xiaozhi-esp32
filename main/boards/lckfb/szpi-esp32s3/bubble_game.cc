@@ -15,9 +15,9 @@ constexpr uint32_t kPaper = 0xEAF6FF;
 constexpr uint32_t kInk = 0x41382F;
 constexpr uint32_t kTint[BubbleGame::kBubbles] = {0xF4A8C8, 0xF0D56A, 0x7EC4EA, 0xC3A8EA, 0x8ED4A4};
 constexpr float kSizes[BubbleGame::kBubbles] = {66, 58, 70, 54, 62};
-constexpr uint32_t kSwellMs = 90;
-constexpr uint32_t kBurstMs = 320;
-constexpr uint32_t kRespawnMs = 160;
+constexpr uint32_t kSwellMs = 60;
+constexpr uint32_t kBurstMs = 280;
+constexpr uint32_t kRespawnMs = 180;
 
 uint16_t Rgb565(uint32_t hex) {
     const uint8_t r = (hex >> 16) & 0xFF;
@@ -26,12 +26,15 @@ uint16_t Rgb565(uint32_t hex) {
     return uint16_t(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
 }
 
+int Clamp8(int value) { return value < 0 ? 0 : (value > 255 ? 255 : value); }
+
 uint32_t Mix(uint32_t a, uint32_t b, int amount) {
+    amount = Clamp8(amount);
     const int ia = 255 - amount;
     const int r = ((((a >> 16) & 255) * ia) + (((b >> 16) & 255) * amount)) / 255;
     const int g = ((((a >> 8) & 255) * ia) + (((b >> 8) & 255) * amount)) / 255;
     const int bl = (((a & 255) * ia) + ((b & 255) * amount)) / 255;
-    return (uint32_t(r) << 16) | (uint32_t(g) << 8) | uint32_t(bl);
+    return (uint32_t(Clamp8(r)) << 16) | (uint32_t(Clamp8(g)) << 8) | uint32_t(Clamp8(bl));
 }
 
 lv_obj_t* Box(lv_obj_t* parent, int x, int y, int w, int h, uint32_t color) {
@@ -85,17 +88,17 @@ void BubbleGame::PaintSprite(int index, int size) {
             const float dx = x + 0.5f - cx;
             const float dy = y + 0.5f - cy;
             const float dist = std::sqrt(dx * dx + dy * dy);
-            if (dist > radius + 0.8f)
+            if (dist > radius)
                 continue;
             const float edge = std::max(0.f, (dist - (radius - 5.5f)) / 5.5f);
             const float angle = std::atan2(dy, dx);
             const uint32_t iris =
                 Mix(0xFF8AD4, 0x7EE7FF, int((std::sin(angle * 2.f) + 1.f) * 90.f));
             uint32_t body = Mix(kPaper, tint, 78);
-            body = Mix(body, 0xFFFFFF, int((1.f - dist / radius) * 36.f));
-            uint32_t pixel = Mix(body, iris, int(edge * 235.f));
+            body = Mix(body, 0xFFFFFF, Clamp8(int((1.f - dist / radius) * 36.f)));
+            uint32_t pixel = Mix(body, iris, Clamp8(int(edge * 235.f)));
             if (edge > 0.55f)
-                pixel = Mix(pixel, 0xFFFFFF, int((edge - 0.55f) * 180.f));
+                pixel = Mix(pixel, 0xFFFFFF, Clamp8(int((edge - 0.55f) * 180.f)));
             const float hx = dx + radius * 0.32f;
             const float hy = dy + radius * 0.34f;
             if (hx * hx / 42.f + hy * hy / 22.f < 1.f)
@@ -145,7 +148,7 @@ void BubbleGame::Initialize() {
         PaintSprite(i, int(kSizes[i]));
     }
     for (int i = 0; i < kDrops; ++i) {
-        drops_[i] = Box(panel_, 0, 0, 8, 8, 0xFFFFFF);
+        drops_[i] = Box(panel_, -16, -16, 6, 6, 0xFFFFFF);
         lv_obj_set_style_radius(drops_[i], LV_RADIUS_CIRCLE, 0);
         lv_obj_add_flag(drops_[i], LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(drops_[i], LV_OBJ_FLAG_CLICKABLE);
@@ -159,6 +162,7 @@ void BubbleGame::Initialize() {
     lv_obj_set_style_border_opa(ring_, LV_OPA_COVER, 0);
     lv_obj_remove_flag(ring_, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(ring_, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_pos(ring_, -40, -40);
     lv_obj_set_size(ring_, 22, 22);
     rest_ = Box(panel_, 0, 0, 320, 240, 0xFFF8EA);
     lv_obj_add_flag(rest_, LV_OBJ_FLAG_CLICKABLE);
@@ -200,10 +204,25 @@ void BubbleGame::Spawn(int index, uint32_t now) {
     auto& bubble = body_[index];
     bubble.size = kSizes[index];
     bubble.color = kTint[index];
-    bubble.x = float(8 + NextRand() % uint32_t(320 - kSprite - 8));
-    bubble.y = float(48 + NextRand() % uint32_t(240 - kSprite - 52));
-    bubble.vx = ((NextRand() % 7) - 3) * 3.2f;
-    bubble.vy = ((NextRand() % 5) - 2) * 2.8f;
+    for (int attempt = 0; attempt < 24; ++attempt) {
+        bubble.x = float(8 + NextRand() % uint32_t(320 - kSprite - 8));
+        bubble.y = float(48 + NextRand() % uint32_t(240 - kSprite - 52));
+        bool clear = true;
+        for (int other = 0; other < kBubbles; ++other) {
+            if (other == index || !body_[other].alive)
+                continue;
+            const float dx = bubble.x - body_[other].x;
+            const float dy = bubble.y - body_[other].y;
+            if (dx * dx + dy * dy < 58.f * 58.f)
+                clear = false;
+        }
+        if (clear)
+            break;
+    }
+    const int speed_x = int(NextRand() % 7) - 3;
+    const int speed_y = int(NextRand() % 5) - 2;
+    bubble.vx = float(speed_x) * 3.2f;
+    bubble.vy = float(speed_y) * 2.8f;
     bubble.alive = true;
     bubble.phase = Phase::Drift;
     bubble.phase_at = now;
@@ -234,8 +253,10 @@ void BubbleGame::ShowBubble(int index) {
 }
 
 void BubbleGame::HideBurst() {
-    for (auto* drop : drops_)
+    for (auto* drop : drops_) {
         lv_obj_add_flag(drop, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_pos(drop, -16, -16);
+    }
     lv_obj_add_flag(ring_, LV_OBJ_FLAG_HIDDEN);
     burst_ = -1;
     ring_drawn_ = 0;
@@ -247,25 +268,31 @@ void BubbleGame::BeginBurst(int index, uint32_t now) {
     bubble.phase = Phase::Burst;
     bubble.phase_at = now;
     bubble.alive = false;
-    ShowBubble(index);
+    lv_obj_add_flag(bubbles_[index], LV_OBJ_FLAG_HIDDEN);
+    bubble.drawn_x = -1;
+    bubble.drawn_y = -1;
     const float cx = bubble.x + kSprite * 0.5f;
     const float cy = bubble.y + kSprite * 0.5f;
     ring_x_ = cx;
     ring_y_ = cy;
-    ring_drawn_ = 0;
+    const int ring = int(bubble.size) + 4;
+    lv_obj_set_size(ring_, ring, ring);
+    lv_obj_set_pos(ring_, int(cx - ring / 2), int(cy - ring / 2));
+    ring_drawn_ = ring;
     lv_obj_remove_flag(ring_, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_size(ring_, 28, 28);
-    lv_obj_set_pos(ring_, int(cx - 14), int(cy - 14));
-    ring_drawn_ = 28;
     for (int i = 0; i < kDrops; ++i) {
-        const float angle = float(i) * 1.047f + 0.3f;
+        const float angle = float(i) * 6.2832f / float(kDrops);
+        const int size = (i % 2) ? 5 : 7;
         drop_x_[i] = cx;
         drop_y_[i] = cy;
-        drop_vx_[i] = std::cos(angle) * (52.f + (i % 3) * 14.f);
-        drop_vy_[i] = std::sin(angle) * (46.f + (i % 2) * 16.f);
-        drop_drawn_x_[i] = -1;
-        drop_drawn_y_[i] = -1;
-        lv_obj_set_size(drops_[i], i % 2 ? 10 : 12, i % 2 ? 10 : 12);
+        drop_vx_[i] = std::cos(angle) * 150.f;
+        drop_vy_[i] = std::sin(angle) * 150.f;
+        const int x = int(cx + std::cos(angle) * (bubble.size * 0.72f) - size / 2);
+        const int y = int(cy + std::sin(angle) * (bubble.size * 0.72f) - size / 2);
+        drop_drawn_x_[i] = x;
+        drop_drawn_y_[i] = y;
+        lv_obj_set_size(drops_[i], size, size);
+        lv_obj_set_pos(drops_[i], x, y);
         lv_obj_set_style_bg_color(drops_[i], lv_color_hex(i % 2 ? 0xFFFFFF : bubble.color), 0);
         lv_obj_remove_flag(drops_[i], LV_OBJ_FLAG_HIDDEN);
     }
@@ -281,22 +308,29 @@ void BubbleGame::StepBurst(uint32_t now) {
         return;
     }
     const float t = elapsed / 1000.f;
-    const int ring = 28 + int(elapsed / 10);
-    if (ring != ring_drawn_) {
-        ring_drawn_ = ring;
-        lv_obj_set_size(ring_, ring, ring);
-        lv_obj_set_pos(ring_, int(ring_x_ - ring / 2), int(ring_y_ - ring / 2));
+    if (elapsed > 100) {
+        lv_obj_add_flag(ring_, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        const int ring = int(body_[burst_].size) + 4 + int(elapsed / 8);
+        if (ring != ring_drawn_) {
+            ring_drawn_ = ring;
+            lv_obj_set_size(ring_, ring, ring);
+            lv_obj_set_pos(ring_, int(ring_x_ - ring / 2), int(ring_y_ - ring / 2));
+        }
     }
+    const int drop_size = elapsed > 160 ? 3 : (elapsed > 70 ? 4 : 6);
     for (int i = 0; i < kDrops; ++i) {
-        const int x = int(drop_x_[i] + drop_vx_[i] * t);
-        const int y = int(drop_y_[i] + drop_vy_[i] * t + 18.f * t * t);
-        if (x == drop_drawn_x_[i] && y == drop_drawn_y_[i])
+        const float reach = body_[burst_].size * 0.62f + 150.f * t;
+        const float angle = float(i) * 6.2832f / float(kDrops);
+        const int x = int(drop_x_[i] + std::cos(angle) * reach - drop_size / 2);
+        const int y = int(drop_y_[i] + std::sin(angle) * reach - drop_size / 2);
+        if (x == drop_drawn_x_[i] && y == drop_drawn_y_[i] &&
+            lv_obj_get_width(drops_[i]) == drop_size)
             continue;
         drop_drawn_x_[i] = x;
         drop_drawn_y_[i] = y;
+        lv_obj_set_size(drops_[i], drop_size, drop_size);
         lv_obj_set_pos(drops_[i], x, y);
-        if (elapsed > 220)
-            lv_obj_set_size(drops_[i], 4, 4);
     }
 }
 
@@ -407,11 +441,11 @@ void BubbleGame::Poll() {
     tilt_.Read(accel_, pull_x, pull_y);
     float dt = uint32_t(now - last_ms_) / 1000.f;
     last_ms_ = now;
+    StepBurst(now);
     if (dt <= 0.f)
         return;
     if (dt > 0.08f)
         dt = 0.08f;
-    StepBurst(now);
     if (burst_ < 0 && empty_ripple_until_ && now >= empty_ripple_until_) {
         lv_obj_add_flag(ring_, LV_OBJ_FLAG_HIDDEN);
         empty_ripple_until_ = 0;
@@ -423,6 +457,8 @@ void BubbleGame::Poll() {
                 BeginBurst(i, now);
             continue;
         }
+        if (burst_ >= 0)
+            continue;
         if (!bubble.alive) {
             if (burst_ < 0 && now >= bubble.respawn_at)
                 Spawn(i, now);

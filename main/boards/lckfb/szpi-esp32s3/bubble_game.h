@@ -14,7 +14,7 @@
 class BubbleGame {
 public:
     static constexpr int kBubbles = 5;
-    static constexpr int kDrops = 6;
+    static constexpr int kDrops = 7;
     static constexpr int kSprite = 76;
     BubbleGame(Display* display, AccelSource* accel);
     BubbleGame(const BubbleGame&) = delete;

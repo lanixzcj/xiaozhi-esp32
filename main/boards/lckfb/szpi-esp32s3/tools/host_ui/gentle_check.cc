@@ -107,16 +107,25 @@ int main(int argc, char** argv) {
     Snapshot("bubbles-idle");
     auto first_bubble = lv_obj_get_child(bubble_panel, 0);
     Click(first_bubble);
-    Advance(40);
+    Advance(20);
+    Advance(20);
     Snapshot("bubbles-swell");
-    Advance(80);
+    Advance(20);
+    Advance(20);
+    Advance(20);
+    Advance(20);
     Snapshot("bubbles-burst");
-    Advance(120);
+    assert(lv_obj_has_flag(first_bubble, LV_OBJ_FLAG_HIDDEN));
+    for (unsigned t = 0; t < 100; t += 20)
+        Advance(20);
     Snapshot("bubbles-droplets");
-    Advance(220);
+    for (unsigned t = 0; t < 100; t += 20)
+        Advance(20);
     Snapshot("bubbles-fade");
-    Advance(280);
+    for (unsigned t = 0; t < 360; t += 20)
+        Advance(20);
     Snapshot("bubbles-respawn");
+    assert(!lv_obj_has_flag(first_bubble, LV_OBJ_FLAG_HIDDEN));
     assert(app.sounds >= 1);
     assert(app.last == gentle_play_sounds::Get(gentle_play_sounds::Cue::Pop));
     app.audio.busy = false;
@@ -192,7 +201,7 @@ int main(int argc, char** argv) {
     Click(bubble_entry);
     Advance(40);
     Advance(180000);
-    auto rest = lv_obj_get_child(bubble_panel, 12);
+    auto rest = lv_obj_get_child(bubble_panel, 13);
     assert(!lv_obj_has_flag(rest, LV_OBJ_FLAG_HIDDEN));
     auto restart = lv_obj_get_child(rest, 2);
     Hold(restart, 200);
