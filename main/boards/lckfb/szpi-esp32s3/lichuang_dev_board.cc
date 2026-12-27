@@ -1,5 +1,6 @@
 #include "animal_touch_game.h"
 #include "application.h"
+#include "bubble_game.h"
 #include "button.h"
 #include "clock_tool.h"
 #include "codecs/box_audio_codec.h"
@@ -11,17 +12,22 @@
 #include "esp32_camera.h"
 #include "i2c_device.h"
 #include "mcp_server.h"
+#include "music_box_game.h"
+#include "paint_game.h"
 #include "photo_puzzle_game.h"
 #include "press_to_talk_mcp_tool.h"
 #include "qmi8658.h"
+#include "tilt_ball_game.h"
+#include "toy_shelf.h"
 #include "transport_touch_game.h"
 #include "wifi_board.h"
+#include "xylophone_game.h"
 
-#include <esp_log.h>
-#include <esp_lcd_panel_vendor.h>
 #include <driver/i2c_master.h>
 #include <driver/spi_common.h>
+#include <esp_lcd_panel_vendor.h>
 #include <esp_lcd_touch_ft5x06.h>
+#include <esp_log.h>
 #include <esp_lvgl_port.h>
 #include <lvgl.h>
 
@@ -82,6 +88,12 @@ private:
     DotTapGame* dot_game_ = nullptr;
     PhotoPuzzleGame* puzzle_game_ = nullptr;
     ClockTool* clock_tool_ = nullptr;
+    BubbleGame* bubble_game_ = nullptr;
+    PaintGame* paint_game_ = nullptr;
+    MusicBoxGame* music_box_game_ = nullptr;
+    XylophoneGame* xylophone_game_ = nullptr;
+    TiltBallGame* tilt_ball_game_ = nullptr;
+    ToyShelf* toy_shelf_ = nullptr;
 #endif
 
     void InitializeI2c() {
@@ -94,9 +106,10 @@ private:
             .glitch_ignore_cnt = 7,
             .intr_priority = 0,
             .trans_queue_depth = 0,
-            .flags = {
-                .enable_internal_pullup = 1,
-            },
+            .flags =
+                {
+                    .enable_internal_pullup = 1,
+                },
         };
         ESP_ERROR_CHECK(i2c_new_master_bus(&i2c_bus_cfg, &i2c_bus_));
 
@@ -142,8 +155,33 @@ private:
                 animal_game_->RequestExit();
                 return;
             }
+            if (bubble_game_ && bubble_game_->IsVisible()) {
+                bubble_game_->RequestExit();
+                return;
+            }
+            if (paint_game_ && paint_game_->IsVisible()) {
+                paint_game_->RequestExit();
+                return;
+            }
+            if (music_box_game_ && music_box_game_->IsVisible()) {
+                music_box_game_->RequestExit();
+                return;
+            }
+            if (xylophone_game_ && xylophone_game_->IsVisible()) {
+                xylophone_game_->RequestExit();
+                return;
+            }
+            if (tilt_ball_game_ && tilt_ball_game_->IsVisible()) {
+                tilt_ball_game_->RequestExit();
+                return;
+            }
+            if (toy_shelf_ && toy_shelf_->IsVisible()) {
+                toy_shelf_->RequestExit();
+                return;
+            }
 #endif
-            // During startup (before connected), pressing BOOT button enters Wi-Fi config mode without reboot
+            // During startup (before connected), pressing BOOT button enters Wi-Fi config mode
+            // without reboot
             if (app.GetDeviceState() == kDeviceStateStarting) {
                 EnterWifiConfigMode();
                 return;
@@ -160,7 +198,13 @@ private:
                 (transport_game_ && transport_game_->IsVisible()) ||
                 (dot_game_ && dot_game_->IsVisible()) ||
                 (puzzle_game_ && puzzle_game_->IsVisible()) ||
-                (clock_tool_ && clock_tool_->IsVisible())) {
+                (clock_tool_ && clock_tool_->IsVisible()) ||
+                (bubble_game_ && bubble_game_->IsVisible()) ||
+                (paint_game_ && paint_game_->IsVisible()) ||
+                (music_box_game_ && music_box_game_->IsVisible()) ||
+                (xylophone_game_ && xylophone_game_->IsVisible()) ||
+                (tilt_ball_game_ && tilt_ball_game_->IsVisible()) ||
+                (toy_shelf_ && toy_shelf_->IsVisible())) {
                 return;
             }
 #endif
@@ -174,7 +218,13 @@ private:
                 (transport_game_ && transport_game_->IsVisible()) ||
                 (dot_game_ && dot_game_->IsVisible()) ||
                 (puzzle_game_ && puzzle_game_->IsVisible()) ||
-                (clock_tool_ && clock_tool_->IsVisible())) {
+                (clock_tool_ && clock_tool_->IsVisible()) ||
+                (bubble_game_ && bubble_game_->IsVisible()) ||
+                (paint_game_ && paint_game_->IsVisible()) ||
+                (music_box_game_ && music_box_game_->IsVisible()) ||
+                (xylophone_game_ && xylophone_game_->IsVisible()) ||
+                (tilt_ball_game_ && tilt_ball_game_->IsVisible()) ||
+                (toy_shelf_ && toy_shelf_->IsVisible())) {
                 return;
             }
 #endif
@@ -190,7 +240,13 @@ private:
                 (transport_game_ && transport_game_->IsVisible()) ||
                 (dot_game_ && dot_game_->IsVisible()) ||
                 (puzzle_game_ && puzzle_game_->IsVisible()) ||
-                (clock_tool_ && clock_tool_->IsVisible())) {
+                (clock_tool_ && clock_tool_->IsVisible()) ||
+                (bubble_game_ && bubble_game_->IsVisible()) ||
+                (paint_game_ && paint_game_->IsVisible()) ||
+                (music_box_game_ && music_box_game_->IsVisible()) ||
+                (xylophone_game_ && xylophone_game_->IsVisible()) ||
+                (tilt_ball_game_ && tilt_ball_game_->IsVisible()) ||
+                (toy_shelf_ && toy_shelf_->IsVisible())) {
                 return;
             }
 #endif
@@ -224,7 +280,7 @@ private:
         panel_config.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB;
         panel_config.bits_per_pixel = 16;
         ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(panel_io, &panel_config, &panel));
-        
+
         esp_lcd_panel_reset(panel);
         pca9557_->SetOutputState(0, 0);
 
@@ -237,28 +293,30 @@ private:
 #if CONFIG_USE_EMOTE_MESSAGE_STYLE
         display_ = new emote::EmoteDisplay(panel, panel_io, DISPLAY_WIDTH, DISPLAY_HEIGHT);
 #else
-        display_ = new SpiLcdDisplay(panel_io, panel,
-            DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
+        display_ = new SpiLcdDisplay(panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT,
+                                     DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X,
+                                     DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
 #endif
     }
 
-    void InitializeTouch()
-    {
+    void InitializeTouch() {
         esp_lcd_touch_handle_t tp = nullptr;
         esp_lcd_touch_config_t tp_cfg = {
             .x_max = DISPLAY_HEIGHT,
             .y_max = DISPLAY_WIDTH,
-            .rst_gpio_num = GPIO_NUM_NC, // Shared with LCD reset
-            .int_gpio_num = GPIO_NUM_NC, 
-            .levels = {
-                .reset = 0,
-                .interrupt = 0,
-            },
-            .flags = {
-                .swap_xy = 1,
-                .mirror_x = 1,
-                .mirror_y = 0,
-            },
+            .rst_gpio_num = GPIO_NUM_NC,  // Shared with LCD reset
+            .int_gpio_num = GPIO_NUM_NC,
+            .levels =
+                {
+                    .reset = 0,
+                    .interrupt = 0,
+                },
+            .flags =
+                {
+                    .swap_xy = 1,
+                    .mirror_x = 1,
+                    .mirror_y = 0,
+                },
         };
         esp_lcd_panel_io_handle_t tp_io_handle = NULL;
         esp_lcd_panel_io_i2c_config_t tp_io_config = {
@@ -266,11 +324,9 @@ private:
             .control_phase_bytes = 1,
             .dc_bit_offset = 0,
             .lcd_cmd_bits = 8,
-            .flags =
-            {
+            .flags = {
                 .disable_control_phase = 1,
-            }
-        };
+            }};
         tp_io_config.scl_speed_hz = 400000;
 
         if (esp_lcd_new_panel_io_i2c(i2c_bus_, &tp_io_config, &tp_io_handle) != ESP_OK) {
@@ -285,11 +341,11 @@ private:
 
         /* Add touch input (for selected screen) */
         const lvgl_port_touch_cfg_t touch_cfg = {
-            .disp = lv_display_get_default(), 
+            .disp = lv_display_get_default(),
             .handle = tp,
         };
 
-        if(touch_cfg.disp) {
+        if (touch_cfg.disp) {
             auto touch_input = lvgl_port_add_touch(&touch_cfg);
 #ifndef CONFIG_USE_EMOTE_MESSAGE_STYLE
             if (touch_input) {
@@ -298,6 +354,14 @@ private:
                 dot_game_ = new DotTapGame(display_, &imu_);
                 puzzle_game_ = new PhotoPuzzleGame(display_);
                 clock_tool_ = new ClockTool(display_);
+                bubble_game_ = new BubbleGame(display_, &imu_);
+                paint_game_ = new PaintGame(display_);
+                music_box_game_ = new MusicBoxGame(display_);
+                xylophone_game_ = new XylophoneGame(display_);
+                tilt_ball_game_ = new TiltBallGame(display_, &imu_);
+                toy_shelf_ = new ToyShelf(display_, animal_game_, transport_game_, dot_game_,
+                                          puzzle_game_, clock_tool_, bubble_game_, paint_game_,
+                                          music_box_game_, xylophone_game_, tilt_ball_game_);
                 // Run after Application has initialized display, audio and callbacks.
                 Application::GetInstance().Schedule([this]() {
                     animal_game_->Initialize();
@@ -305,6 +369,12 @@ private:
                     dot_game_->Initialize();
                     puzzle_game_->Initialize();
                     clock_tool_->Initialize();
+                    bubble_game_->Initialize();
+                    paint_game_->Initialize();
+                    music_box_game_->Initialize();
+                    xylophone_game_->Initialize();
+                    tilt_ball_game_->Initialize();
+                    toy_shelf_->Initialize();
                 });
             }
 #else
@@ -357,14 +427,14 @@ private:
         if (ControlledTrial::Enabled()) {
             return;
         }
-        auto &mcp_server = McpServer::GetInstance();
+        auto& mcp_server = McpServer::GetInstance();
         mcp_server.AddTool("self.system.reconfigure_wifi",
-            "End this conversation and enter WiFi configuration mode.\n"
-            "**CAUTION** You must ask the user to confirm this action.",
-            PropertyList(), [this](const PropertyList& properties) {
-                EnterWifiConfigMode();
-                return true;
-            });
+                           "End this conversation and enter WiFi configuration mode.\n"
+                           "**CAUTION** You must ask the user to confirm this action.",
+                           PropertyList(), [this](const PropertyList& properties) {
+                               EnterWifiConfigMode();
+                               return true;
+                           });
 
         // Allow switching between press-to-talk (长按说话) and click-to-talk (单击唤醒)
         press_to_talk_tool_ = new PressToTalkMcpTool();
@@ -385,24 +455,18 @@ public:
     }
 
     virtual AudioCodec* GetAudioCodec() override {
-        static CustomAudioCodec audio_codec(
-            i2c_bus_, 
-            pca9557_);
+        static CustomAudioCodec audio_codec(i2c_bus_, pca9557_);
         return &audio_codec;
     }
 
-    virtual Display* GetDisplay() override {
-        return display_;
-    }
-    
+    virtual Display* GetDisplay() override { return display_; }
+
     virtual Backlight* GetBacklight() override {
         static PwmBacklight backlight(DISPLAY_BACKLIGHT_PIN, DISPLAY_BACKLIGHT_OUTPUT_INVERT);
         return &backlight;
     }
 
-    virtual Camera* GetCamera() override {
-        return camera_;
-    }
+    virtual Camera* GetCamera() override { return camera_; }
 };
 
 DECLARE_BOARD(LichuangDevBoard);

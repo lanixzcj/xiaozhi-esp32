@@ -13,6 +13,7 @@ class AnimalTouchGame {
 public:
     explicit AnimalTouchGame(Display* display);
     void Initialize() { ui_.Initialize(); }
+    void RequestEnter() { ui_.RequestEnter(); }
     void RequestExit() { ui_.RequestExit(); }
     bool IsVisible() const { return ui_.IsVisible(); }
 

@@ -11,6 +11,7 @@ class PhotoPuzzleGame {
 public:
     explicit PhotoPuzzleGame(Display* display) : display_(display) {}
     void Initialize();
+    void RequestEnter();
     void RequestExit();
     bool IsVisible() const { return visible_.load(); }
 

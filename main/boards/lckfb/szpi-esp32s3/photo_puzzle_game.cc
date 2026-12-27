@@ -126,6 +126,10 @@ void PhotoPuzzleGame::Round() {
         lv_obj_move_foreground(pieces_[i]);
     }
 }
+void PhotoPuzzleGame::RequestEnter() {
+    Application::GetInstance().Schedule([this]() { Enter(); });
+}
+
 void PhotoPuzzleGame::RequestExit() {
     Application::GetInstance().Schedule([this]() { Exit(); });
 }
@@ -137,7 +141,7 @@ void PhotoPuzzleGame::Exit() {
     visible_.store(false);
     lv_obj_add_flag(panel_, LV_OBJ_FLAG_HIDDEN);
     UpdateEntryPosition();
-    lv_obj_remove_flag(entry_, LV_OBJ_FLAG_HIDDEN);
+    RevealHomeEntry(entry_);
     Application::GetInstance().EndLocalInteraction();
 }
 void PhotoPuzzleGame::Move(lv_indev_t* input) {

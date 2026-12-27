@@ -244,6 +244,10 @@ void ListenPickTouch::Enter() {
     StartPrompt();
 }
 
+void ListenPickTouch::RequestEnter() {
+    Application::GetInstance().Schedule([this]() { Enter(); });
+}
+
 void ListenPickTouch::RequestExit() {
     Application::GetInstance().Schedule([this]() { Exit(); });
 }
@@ -260,7 +264,7 @@ void ListenPickTouch::Exit() {
     visible_.store(false);
     lv_obj_add_flag(panel_, LV_OBJ_FLAG_HIDDEN);
     UpdateEntryPosition();
-    lv_obj_remove_flag(entry_, LV_OBJ_FLAG_HIDDEN);
+    RevealHomeEntry(entry_);
     Application::GetInstance().EndLocalInteraction();
 }
 

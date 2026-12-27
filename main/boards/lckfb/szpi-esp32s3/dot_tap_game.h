@@ -29,6 +29,7 @@ public:
     DotTapGame& operator=(const DotTapGame&) = delete;
 
     void Initialize();
+    void RequestEnter();
     void RequestExit();
     // Host tests and the silent round reply. Invalid JSON returns false.
     bool SubmitRoundJson(const char* json);
@@ -74,8 +75,8 @@ private:
     uint32_t pose_lock_until_ = 0;
     uint32_t last_tilt_ms_ = 0;
     bool tilt_synced_ = false;
-    int scale_[DotTapSession::kDots] = {
-        LV_SCALE_NONE, LV_SCALE_NONE, LV_SCALE_NONE, LV_SCALE_NONE, LV_SCALE_NONE};
+    int scale_[DotTapSession::kDots] = {LV_SCALE_NONE, LV_SCALE_NONE, LV_SCALE_NONE, LV_SCALE_NONE,
+                                        LV_SCALE_NONE};
 
     void UpdateEntryPosition();
     void Drag(lv_indev_t* input);
