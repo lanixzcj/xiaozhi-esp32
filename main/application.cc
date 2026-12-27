@@ -782,12 +782,13 @@ void Application::InitializeProtocol() {
                         glyphs.clear();
                     }
                     ESP_LOGI(TAG, "<< %s", text->valuestring);
-                    ScheduleInteraction(generation,
-                                        [display, message = std::string(text->valuestring),
-                                         glyphs = std::move(glyphs), bpp]() {
-                                            display->AddTextGlyphs(glyphs, bpp);
-                                            display->SetChatMessage("assistant", message.c_str());
-                                        });
+                    ScheduleInteraction(
+                        generation, [display, message = std::string(text->valuestring),
+                                     glyphs = std::move(glyphs), bpp]() {
+                            display->AddTextGlyphs(glyphs, bpp);
+                            display->SetChatMessage("assistant", message.c_str());
+                            Board::GetInstance().OnSpokenText("assistant", message.c_str());
+                        });
                 }
             }
         } else if (strcmp(type->valuestring, "stt") == 0) {
@@ -803,6 +804,7 @@ void Application::InitializeProtocol() {
                                                  glyphs = std::move(glyphs), bpp]() {
                     display->AddTextGlyphs(glyphs, bpp);
                     display->SetChatMessage("user", message.c_str());
+                    Board::GetInstance().OnSpokenText("user", message.c_str());
                 });
             }
         } else if (strcmp(type->valuestring, "llm") == 0) {
@@ -1570,8 +1572,23 @@ void Application::RestoreProvisioningAlert() {
 }
 
 bool Application::PlayLocalInteractionSound(std::string_view sound) {
-    return xTaskGetCurrentTaskHandle() == main_task_handle_ && IsLocalInteractionActive() &&
-           !local_interaction_ending_ && audio_service_.PlayLocalInteractionSound(sound);
+    if (xTaskGetCurrentTaskHandle() != main_task_handle_ || local_interaction_ending_) {
+        return false;
+    }
+    if (IsLocalInteractionActive()) {
+        return audio_service_.PlayLocalInteractionSound(sound);
+    }
+    // Home-screen pet cues share the same decoder path, but must not cut TTS.
+    if (GetDeviceState() == kDeviceStateSpeaking || GetDeviceState() == kDeviceStateNotifying) {
+        return false;
+    }
+    if (!audio_service_.IsPlaybackIdle()) {
+        return false;
+    }
+    audio_service_.SetHomeCueActive(true);
+    const bool played = audio_service_.PlayLocalInteractionSound(sound);
+    audio_service_.SetHomeCueActive(false);
+    return played;
 }
 
 void Application::ScheduleInteraction(uint32_t generation, std::function<void()>&& callback) {

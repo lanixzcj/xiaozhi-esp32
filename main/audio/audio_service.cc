@@ -849,6 +849,8 @@ void AudioService::PlaySound(const std::string_view& ogg) {
     demuxer->Process(buf, size);
 }
 
+void AudioService::SetHomeCueActive(bool active) { home_cue_active_.store(active); }
+
 void AudioService::SetLocalInteractionActive(bool active) {
     {
         std::lock_guard<std::mutex> lock(audio_queue_mutex_);
@@ -881,8 +883,9 @@ bool AudioService::PlayLocalInteractionSound(std::string_view ogg) {
     uint32_t generation;
     {
         std::lock_guard<std::mutex> lock(audio_queue_mutex_);
-        if (!local_interaction_active_.load() || service_stopped_.load() ||
-            !IsPlaybackDrainedLocked() || ogg.empty() || ogg.size() > kMaxSoundBytes) {
+        if ((!local_interaction_active_.load() && !home_cue_active_.load()) ||
+            service_stopped_.load() || !IsPlaybackDrainedLocked() || ogg.empty() ||
+            ogg.size() > kMaxSoundBytes) {
             return false;
         }
         generation = playback_generation_;
@@ -911,8 +914,9 @@ bool AudioService::PlayLocalInteractionSound(std::string_view ogg) {
     }
 
     std::lock_guard<std::mutex> lock(audio_queue_mutex_);
-    if (!local_interaction_active_.load() || service_stopped_.load() ||
-        generation != playback_generation_ || !IsPlaybackDrainedLocked()) {
+    if ((!local_interaction_active_.load() && !home_cue_active_.load()) ||
+        service_stopped_.load() || generation != playback_generation_ ||
+        !IsPlaybackDrainedLocked()) {
         return false;
     }
     while (!packets.empty()) {

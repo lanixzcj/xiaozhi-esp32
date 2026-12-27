@@ -45,3 +45,9 @@ add_executable(gentle_check gentle_check.cc
 target_include_directories(gentle_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/stubs" "${BOARD}")
 target_compile_options(gentle_check PRIVATE -UNDEBUG)
 target_link_libraries(gentle_check lvgl m)
+
+add_executable(face_check face_check.cc "${BOARD}/live_face.cc")
+target_include_directories(face_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/stubs" "${BOARD}")
+target_compile_definitions(face_check PRIVATE LIVE_FACE_HOST)
+target_compile_options(face_check PRIVATE -UNDEBUG)
+target_link_libraries(face_check lvgl m)

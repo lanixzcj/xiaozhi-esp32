@@ -11,6 +11,7 @@
 #include "dot_tap_game.h"
 #include "esp32_camera.h"
 #include "i2c_device.h"
+#include "live_face.h"
 #include "mcp_server.h"
 #include "music_box_game.h"
 #include "paint_game.h"
@@ -94,6 +95,7 @@ private:
     XylophoneGame* xylophone_game_ = nullptr;
     TiltBallGame* tilt_ball_game_ = nullptr;
     ToyShelf* toy_shelf_ = nullptr;
+    LiveFace* live_face_ = nullptr;
 #endif
 
     void InitializeI2c() {
@@ -362,6 +364,19 @@ private:
                 toy_shelf_ = new ToyShelf(display_, animal_game_, transport_game_, dot_game_,
                                           puzzle_game_, clock_tool_, bubble_game_, paint_game_,
                                           music_box_game_, xylophone_game_, tilt_ball_game_);
+                live_face_ = new LiveFace(display_, &imu_, [this]() {
+                    return (toy_shelf_ && toy_shelf_->IsVisible()) ||
+                           (animal_game_ && animal_game_->IsVisible()) ||
+                           (transport_game_ && transport_game_->IsVisible()) ||
+                           (dot_game_ && dot_game_->IsVisible()) ||
+                           (puzzle_game_ && puzzle_game_->IsVisible()) ||
+                           (clock_tool_ && clock_tool_->IsVisible()) ||
+                           (bubble_game_ && bubble_game_->IsVisible()) ||
+                           (paint_game_ && paint_game_->IsVisible()) ||
+                           (music_box_game_ && music_box_game_->IsVisible()) ||
+                           (xylophone_game_ && xylophone_game_->IsVisible()) ||
+                           (tilt_ball_game_ && tilt_ball_game_->IsVisible());
+                });
                 // Run after Application has initialized display, audio and callbacks.
                 Application::GetInstance().Schedule([this]() {
                     animal_game_->Initialize();
@@ -375,6 +390,7 @@ private:
                     xylophone_game_->Initialize();
                     tilt_ball_game_->Initialize();
                     toy_shelf_->Initialize();
+                    live_face_->Initialize();
                 });
             }
 #else
@@ -439,6 +455,20 @@ private:
         // Allow switching between press-to-talk (长按说话) and click-to-talk (单击唤醒)
         press_to_talk_tool_ = new PressToTalkMcpTool();
         press_to_talk_tool_->Initialize();
+
+#ifndef CONFIG_USE_EMOTE_MESSAGE_STYLE
+        mcp_server.AddTool(
+            "self.screen.peekaboo",
+            "Play peekaboo on the home screen. XiaoZhi covers its eyes, then pops out when "
+            "the child taps, says a reveal phrase, or after a short wait. Use when the user "
+            "asks to play 藏猫猫 / 躲猫猫 / peekaboo.",
+            PropertyList(), [this](const PropertyList& properties) {
+                (void)properties;
+                if (live_face_)
+                    live_face_->RequestPeekaboo();
+                return true;
+            });
+#endif
     }
 
 public:
@@ -467,6 +497,16 @@ public:
     }
 
     virtual Camera* GetCamera() override { return camera_; }
+
+    void OnSpokenText(const char* role, const char* text) override {
+#ifndef CONFIG_USE_EMOTE_MESSAGE_STYLE
+        if (live_face_)
+            live_face_->OnSpokenText(role, text);
+#else
+        (void)role;
+        (void)text;
+#endif
+    }
 };
 
 DECLARE_BOARD(LichuangDevBoard);

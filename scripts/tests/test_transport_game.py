@@ -80,8 +80,8 @@ int main() {
         self.assertIn('animal_game_photo', animal)
         board = (BOARD / 'lichuang_dev_board.cc').read_text()
         self.assertIn('transport_game_->RequestExit()', board)
-        self.assertEqual(board.count('(transport_game_ && transport_game_->IsVisible())'), 4)
-        self.assertEqual(board.count('(animal_game_ && animal_game_->IsVisible())'), 4)
+        self.assertEqual(board.count('(transport_game_ && transport_game_->IsVisible())'), 5)
+        self.assertEqual(board.count('(animal_game_ && animal_game_->IsVisible())'), 5)
 
 if __name__ == '__main__':
     unittest.main()

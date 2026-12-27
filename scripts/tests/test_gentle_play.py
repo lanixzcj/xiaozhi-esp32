@@ -38,7 +38,7 @@ class GentlePlayTests(unittest.TestCase):
         for pointer in ("bubble_game_", "paint_game_", "music_box_game_", "xylophone_game_",
                         "tilt_ball_game_"):
             self.assertIn(f"{pointer}->RequestExit()", board)
-            self.assertEqual(board.count(f"({pointer} && {pointer}->IsVisible())"), 4)
+            self.assertEqual(board.count(f"({pointer} && {pointer}->IsVisible())"), 5)
         layout = (BOARD / "home_entry_layout.h").read_text()
         self.assertIn("GetTopBarBottom() + 6", layout)
         self.assertIn("ToyShelfOwnsHome", layout)
@@ -47,7 +47,7 @@ class GentlePlayTests(unittest.TestCase):
         self.assertIn("LV_SYMBOL_LEFT", shelf)
         board = (BOARD / "lichuang_dev_board.cc").read_text()
         self.assertIn("toy_shelf_->RequestExit()", board)
-        self.assertEqual(board.count("(toy_shelf_ && toy_shelf_->IsVisible())"), 4)
+        self.assertEqual(board.count("(toy_shelf_ && toy_shelf_->IsVisible())"), 5)
         layout = (BOARD / "home_entry_layout.h").read_text()
         self.assertIn("kHomeToyW = 96", layout)
         self.assertIn("kHomeToyH = 44", layout)

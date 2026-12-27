@@ -60,6 +60,8 @@ public:
     virtual bool SupportsGuiOperations() const { return false; }
     // Screen-coordinate header bottom. Caller holds the display/LVGL lock.
     virtual int GetTopBarBottom() const { return 0; }
+    // Board overlays may cover the stock emotion widgets on the home screen.
+    virtual void SetStockFaceHidden(bool hidden) { (void)hidden; }
     virtual void SetHideSubtitle(bool hide) { (void)hide; }
     virtual bool InsertAnimDialog(const char* name, uint32_t duration_ms) {
         (void)name;
