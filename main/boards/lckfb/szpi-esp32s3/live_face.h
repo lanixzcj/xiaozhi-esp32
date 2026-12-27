@@ -13,8 +13,8 @@
 #include "shake_detector.h"
 #include "tilt_tracker.h"
 
-// Pet-like home face for the 320x240 lichuang chat screen. Opaque LVGL shapes
-// move only when integer pixels change. Mini-games pause IMU polling.
+// Pet-like home face for the 320x240 lichuang chat screen. Pre-rendered opaque
+// sprites move only when integer pixels change. Mini-games pause IMU polling.
 class LiveFace {
 public:
     LiveFace(Display* display, AccelSource* accel, std::function<bool()> home_busy);
@@ -34,6 +34,13 @@ public:
 private:
     enum class Mood { Idle, Blink, Look, Pet, Nose, Tickle, Dizzy, Hide, Reveal };
 
+    struct Sprite {
+        uint8_t* pixels = nullptr;
+        lv_image_dsc_t image{};
+        int w = 0;
+        int h = 0;
+    };
+
     Display* display_;
     AccelSource* accel_;
     std::function<bool()> home_busy_;
@@ -46,13 +53,34 @@ private:
     lv_obj_t* root_ = nullptr;
     lv_obj_t* head_ = nullptr;
     lv_obj_t* eye_[2] = {};
-    lv_obj_t* pupil_[2] = {};
-    lv_obj_t* lid_[2] = {};
-    lv_obj_t* mouth_ = nullptr;
     lv_obj_t* blush_[2] = {};
+    lv_obj_t* nose_ = nullptr;
+    lv_obj_t* mouth_ = nullptr;
     lv_obj_t* spark_[4] = {};
     lv_obj_t* paw_[2] = {};
-    lv_obj_t* swirl_[2] = {};
+    lv_obj_t* heart_ = nullptr;
+    lv_obj_t* puff_ = nullptr;
+
+    Sprite head_sprite_;
+    Sprite eye_idle_;
+    Sprite eye_big_;
+    Sprite eye_blink_;
+    Sprite eye_happy_[2];
+    Sprite eye_sneeze_[2];
+    Sprite eye_swirl_;
+    Sprite blush_soft_;
+    Sprite blush_bright_;
+    Sprite nose_sprite_;
+    Sprite mouth_smile_;
+    Sprite mouth_happy_;
+    Sprite mouth_open_;
+    Sprite mouth_sneeze_;
+    Sprite mouth_wavy_;
+    Sprite mouth_hide_;
+    Sprite paw_sprite_[2];
+    Sprite star_sprite_;
+    Sprite heart_sprite_;
+    Sprite puff_sprite_;
 
     std::atomic<bool> poll_pending_{false};
     bool ready_ = false;
@@ -84,8 +112,11 @@ private:
     void StartPeekHide(uint32_t now);
     void StartPeekReveal(uint32_t now);
     void PlayCue(int cue);
+    void BuildSprites();
     void Paint();
     void Place(lv_obj_t* obj, int x, int y);
+    void Show(lv_obj_t* obj, bool visible);
+    void SetSprite(lv_obj_t* obj, const Sprite& sprite);
     static void Event(lv_event_t* event);
 };
 #endif
