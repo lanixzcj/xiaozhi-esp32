@@ -27,6 +27,10 @@ class GentlePlayTests(unittest.TestCase):
                 self.assertNotIn(forbidden, source)
             for character in label:
                 self.assertIn(f"U+{ord(character):04X}", font)
+        bubble = (BOARD / "bubble_game.cc").read_text()
+        self.assertIn("ResetDecoder()", bubble)
+        self.assertIn("Cue::Pop", bubble)
+        self.assertIn("Application::GetInstance().Schedule", bubble)
         paint = (BOARD / "paint_game.cc").read_text()
         self.assertIn("kClearHoldMs", paint)
         self.assertIn("长按清空", paint)

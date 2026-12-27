@@ -342,8 +342,10 @@ void BubbleGame::Pop(int index, uint32_t now) {
     bubble.phase_at = now;
     PaintSprite(index, std::min(kSprite - 2, int(bubble.size) + 10));
     auto& app = Application::GetInstance();
-    if (app.GetAudioService().IsPlaybackIdle())
-        app.PlayLocalInteractionSound(gentle_play_sounds::Get(gentle_play_sounds::Cue::Pop));
+    // Local sounds are accepted only on the main task. LVGL clicks arrive on the
+    // display task, so the caller schedules Pop() before this runs.
+    app.GetAudioService().ResetDecoder();
+    app.PlayLocalInteractionSound(gentle_play_sounds::Get(gentle_play_sounds::Cue::Pop));
 }
 
 void BubbleGame::ShowRest(bool rest) {
@@ -521,10 +523,18 @@ void BubbleGame::Event(lv_event_t* event) {
     }
     if (!self->visible_.load() || self->session_.resting() || code != LV_EVENT_SHORT_CLICKED)
         return;
-    const uint32_t now = lv_tick_get();
     for (int i = 0; i < kBubbles; ++i) {
         if (target == self->bubbles_[i]) {
-            self->Pop(i, now);
+            const uint32_t generation = self->generation_;
+            Application::GetInstance().Schedule([self, i, generation]() {
+                if (generation != self->generation_ || !self->visible_.load() ||
+                    self->session_.resting())
+                    return;
+                DisplayLockGuard lock(self->display_);
+                if (!lock)
+                    return;
+                self->Pop(i, lv_tick_get());
+            });
             return;
         }
     }
@@ -533,16 +543,25 @@ void BubbleGame::Event(lv_event_t* event) {
         lv_point_t point{160, 120};
         if (input)
             lv_indev_get_point(input, &point);
-        auto& app = Application::GetInstance();
-        if (app.GetAudioService().IsPlaybackIdle())
+        const uint32_t generation = self->generation_;
+        Application::GetInstance().Schedule([self, generation, point]() {
+            if (generation != self->generation_ || !self->visible_.load() ||
+                self->session_.resting())
+                return;
+            DisplayLockGuard lock(self->display_);
+            if (!lock)
+                return;
+            auto& app = Application::GetInstance();
+            app.GetAudioService().ResetDecoder();
             app.PlayLocalInteractionSound(gentle_play_sounds::Get(gentle_play_sounds::Cue::Ripple));
-        if (self->burst_ < 0) {
-            lv_obj_remove_flag(self->ring_, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_set_size(self->ring_, 22, 22);
-            lv_obj_set_pos(self->ring_, point.x - 11, point.y - 11);
-            self->ring_drawn_ = 22;
-            self->empty_ripple_until_ = now + 240;
-        }
+            if (self->burst_ < 0) {
+                lv_obj_remove_flag(self->ring_, LV_OBJ_FLAG_HIDDEN);
+                lv_obj_set_size(self->ring_, 22, 22);
+                lv_obj_set_pos(self->ring_, point.x - 11, point.y - 11);
+                self->ring_drawn_ = 22;
+                self->empty_ripple_until_ = lv_tick_get() + 240;
+            }
+        });
     }
 }
 #endif

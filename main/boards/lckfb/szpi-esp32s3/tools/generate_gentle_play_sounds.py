@@ -37,7 +37,7 @@ SONGS = {
 }
 
 CUES = (
-    ("kPop", "Pop", 0.24),
+    ("kPop", "Pop", 0.10),
     ("kRipple", "Ripple", 0.18),
     ("kStar", "Star", 2.70),
     ("kTiger", "Tiger", 1.80),
@@ -89,8 +89,11 @@ def render(name, duration):
         t = index / SAMPLE_RATE
         sample = 0.0
         if name == "Pop":
-            freq = 720.0 - 280.0 * (t / duration)
-            sample = envelope(t, 0.0, duration, 0.006, 0.10) * math.sin(2 * math.pi * freq * t)
+            # Upward bubble chirp. Integrate frequency so the sweep stays continuous.
+            progress = t / duration
+            phase = 2 * math.pi * (560.0 * t + 0.5 * 620.0 * progress * t)
+            sample = envelope(t, 0.0, duration, 0.004, 0.045) * math.sin(phase)
+            sample += 0.18 * envelope(t, 0.0, duration, 0.003, 0.03) * math.sin(2 * phase)
         elif name == "Ripple":
             sample = envelope(t, 0.0, duration, 0.01, 0.08) * 0.55 * math.sin(
                 2 * math.pi * 540.0 * t)
