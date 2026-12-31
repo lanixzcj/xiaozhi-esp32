@@ -16,20 +16,17 @@
 
 namespace {
 constexpr int kRootW = 168;
-constexpr int kRootH = 176;
-constexpr int kHeadW = 148;
-constexpr int kHeadH = 156;
-constexpr uint32_t kFur = 0xF6D2B0;
-constexpr uint32_t kFurShade = 0xE4B48C;
-constexpr uint32_t kFurLight = 0xFFE6CC;
-constexpr uint32_t kEarIn = 0xF3A8B6;
-constexpr uint32_t kInk = 0x3A2A28;
-constexpr uint32_t kBlush = 0xF0A0AE;
-constexpr uint32_t kNose = 0xE08990;
-constexpr uint32_t kTongue = 0xF08A9A;
-constexpr uint32_t kPaw = 0xF3D7B8;
-constexpr uint32_t kPawEdge = 0xD7B08A;
-constexpr uint32_t kPad = 0xF0A0B0;
+constexpr int kRootH = 168;
+constexpr int kHeadW = 136;
+constexpr int kHeadH = 136;
+constexpr uint32_t kYellow = 0xFFCC4D;
+constexpr uint32_t kYellowHi = 0xFFD452;
+constexpr uint32_t kRim = 0xE5A428;
+constexpr uint32_t kInk = 0x4A2E1B;
+constexpr uint32_t kBlush = 0xFF8A9A;
+constexpr uint32_t kTongue = 0xFF8A9A;
+constexpr uint32_t kHand = 0xFFCC4D;
+constexpr uint32_t kHandEdge = 0xD49020;
 constexpr uint32_t kStar = 0xF6C84D;
 constexpr uint32_t kHeart = 0xF07A96;
 
@@ -140,15 +137,10 @@ void LiveFace::BuildSprites() {
     };
 
     prep(head_sprite_, kHeadW, kHeadH);
-    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 40, 34, 20, 22, kFurShade);
-    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 108, 34, 20, 22, kFurShade);
-    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 40, 36, 16, 18, kFur);
-    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 108, 36, 16, 18, kFur);
-    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 40, 38, 9, 11, kEarIn);
-    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 108, 38, 9, 11, kEarIn);
-    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 74, 90, 60, 58, kFurShade);
-    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 74, 88, 56, 54, kFur);
-    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 62, 74, 28, 22, kFurLight);
+    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 68, 68, 64, 64, kRim);
+    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 68, 68, 60, 60, kYellow);
+    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 54, 50, 28, 22, kYellowHi);
+    FillEllipse(head_sprite_.pixels, kHeadW, kHeadH, 48, 44, 14, 10, 0xFFE08A);
 
     prep(eye_idle_, 26, 28);
     FillEllipse(eye_idle_.pixels, 26, 28, 13, 15, 11, 12.5f, kInk);
@@ -192,11 +184,9 @@ void LiveFace::BuildSprites() {
     prep(blush_soft_, 22, 12);
     FillEllipse(blush_soft_.pixels, 22, 12, 11, 6, 10, 5, kBlush);
     prep(blush_bright_, 24, 14);
-    FillEllipse(blush_bright_.pixels, 24, 14, 12, 7, 11, 6, 0xEE8A9C);
+    FillEllipse(blush_bright_.pixels, 24, 14, 12, 7, 11, 6, kBlush);
 
-    prep(nose_sprite_, 12, 10);
-    FillEllipse(nose_sprite_.pixels, 12, 10, 6, 5, 5, 4, kNose);
-    FillEllipse(nose_sprite_.pixels, 12, 10, 4.5f, 3.8f, 1.5f, 1.3f, 0xF7C2C6);
+    prep(nose_sprite_, 4, 4);
 
     prep(mouth_smile_, 28, 14);
     StrokeCurve(mouth_smile_.pixels, 28, 14, 4, 4, 14, 12, 24, 4, 1.7f, kInk);
@@ -215,19 +205,17 @@ void LiveFace::BuildSprites() {
     StrokeCurve(mouth_hide_.pixels, 24, 12, 4, 4, 12, 10, 20, 5, 1.6f, kInk);
 
     for (int i = 0; i < 2; ++i) {
-        prep(paw_sprite_[i], 50, 58);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 25, 38, 18, 17, kPawEdge);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 25, 38, 16.5f, 15.5f, kPaw);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 13, 20, 7.2f, 8.4f, kPawEdge);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 25, 15, 7.6f, 9.0f, kPawEdge);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 37, 20, 7.2f, 8.4f, kPawEdge);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 13, 20, 6.0f, 7.2f, kPaw);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 25, 15, 6.4f, 7.8f, kPaw);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 37, 20, 6.0f, 7.2f, kPaw);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 25, 38, 8.0f, 7.0f, kPad);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 13, 20, 2.8f, 3.2f, kPad);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 25, 15, 3.0f, 3.4f, kPad);
-        FillEllipse(paw_sprite_[i].pixels, 50, 58, 37, 20, 2.8f, 3.2f, kPad);
+        prep(paw_sprite_[i], 52, 56);
+        // Classic yellow emoji hands: rounded palm, three soft fingers, amber rim.
+        FillEllipse(paw_sprite_[i].pixels, 52, 56, 26, 34, 20, 18, kHandEdge);
+        FillEllipse(paw_sprite_[i].pixels, 52, 56, 26, 34, 18, 16, kHand);
+        FillEllipse(paw_sprite_[i].pixels, 52, 56, 14, 18, 7.4f, 10.5f, kHandEdge);
+        FillEllipse(paw_sprite_[i].pixels, 52, 56, 26, 14, 7.6f, 11.0f, kHandEdge);
+        FillEllipse(paw_sprite_[i].pixels, 52, 56, 38, 18, 7.4f, 10.5f, kHandEdge);
+        FillEllipse(paw_sprite_[i].pixels, 52, 56, 14, 18, 5.8f, 9.0f, kHand);
+        FillEllipse(paw_sprite_[i].pixels, 52, 56, 26, 14, 6.0f, 9.4f, kHand);
+        FillEllipse(paw_sprite_[i].pixels, 52, 56, 38, 18, 5.8f, 9.0f, kHand);
+        FillEllipse(paw_sprite_[i].pixels, 52, 56, 20, 30, 8, 6, kYellowHi);
     }
 
     prep(star_sprite_, 16, 16);
@@ -267,14 +255,14 @@ void LiveFace::Initialize() {
     root_ = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(root_);
     lv_obj_set_size(root_, kRootW, kRootH);
-    lv_obj_set_pos(root_, LiveFaceLogic::kHeadCx - kRootW / 2, LiveFaceLogic::kHeadCy - 96);
+    lv_obj_set_pos(root_, LiveFaceLogic::kHeadCx - kRootW / 2, LiveFaceLogic::kHeadCy - 84);
     lv_obj_set_style_bg_opa(root_, LV_OPA_TRANSP, 0);
     lv_obj_remove_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(root_, LV_OBJ_FLAG_CLICKABLE);
 
     head_ = MakeImage(root_);
     SetSprite(head_, head_sprite_);
-    lv_obj_set_pos(head_, 10, 8);
+    lv_obj_set_pos(head_, 16, 16);
     blush_[0] = MakeImage(root_);
     blush_[1] = MakeImage(root_);
     eye_[0] = MakeImage(root_);
@@ -391,7 +379,7 @@ void LiveFace::Paint() {
     drawn_lean_y_ = lean_y_;
 
     Place(root_, LiveFaceLogic::kHeadCx - kRootW / 2 + lean_x_,
-          LiveFaceLogic::kHeadCy - 96 + lean_y_);
+          LiveFaceLogic::kHeadCy - 84 + lean_y_);
 
     const bool hide = mood_ == Mood::Hide;
     const bool dizzy = mood_ == Mood::Dizzy;
@@ -404,72 +392,70 @@ void LiveFace::Paint() {
 
     SetSprite(blush_[0], happy || reveal ? blush_bright_ : blush_soft_);
     SetSprite(blush_[1], happy || reveal ? blush_bright_ : blush_soft_);
-    Place(blush_[0], 34, 108);
-    Place(blush_[1], 112, 108);
+    Place(blush_[0], 36, 100);
+    Place(blush_[1], 108, 100);
     Show(blush_[0], !hide);
     Show(blush_[1], !hide);
 
-    SetSprite(nose_, nose_sprite_);
-    Place(nose_, 78, 104);
-    Show(nose_, true);
+    Show(nose_, false);
 
     for (int i = 0; i < 2; ++i) {
         if (hide) {
             Show(eye_[i], false);
         } else if (dizzy) {
             SetSprite(eye_[i], eye_swirl_);
-            Place(eye_[i], i == 0 ? 50 : 92, 78);
+            Place(eye_[i], i == 0 ? 50 : 92, 70);
             Show(eye_[i], true);
         } else if (blink) {
             SetSprite(eye_[i], eye_blink_);
-            Place(eye_[i], i == 0 ? 50 : 92, 86);
+            Place(eye_[i], i == 0 ? 50 : 92, 78);
             Show(eye_[i], true);
         } else if (happy) {
             SetSprite(eye_[i], eye_happy_[i]);
-            Place(eye_[i], i == 0 ? 48 : 92, 82);
+            Place(eye_[i], i == 0 ? 48 : 92, 74);
             Show(eye_[i], true);
         } else if (nose) {
             SetSprite(eye_[i], eye_sneeze_[i]);
-            Place(eye_[i], i == 0 ? 48 : 92, 80);
+            Place(eye_[i], i == 0 ? 48 : 92, 72);
             Show(eye_[i], true);
         } else if (reveal) {
             SetSprite(eye_[i], eye_big_);
-            Place(eye_[i], (i == 0 ? 48 : 90) + look_x, 74 + look_y);
+            Place(eye_[i], (i == 0 ? 48 : 90) + look_x, 66 + look_y);
             Show(eye_[i], true);
         } else {
             SetSprite(eye_[i], eye_idle_);
-            Place(eye_[i], (i == 0 ? 50 : 92) + look_x, 78 + look_y);
+            Place(eye_[i], (i == 0 ? 50 : 92) + look_x, 70 + look_y);
             Show(eye_[i], true);
         }
 
         SetSprite(paw_[i], paw_sprite_[i]);
-        Place(paw_[i], i == 0 ? 34 : 84, 58);
+        Place(paw_[i], i == 0 ? 34 : 82, 52);
         Show(paw_[i], hide);
     }
 
     if (hide) {
         SetSprite(mouth_, mouth_hide_);
-        Place(mouth_, 72, 126);
+        Place(mouth_, 72, 116);
     } else if (reveal) {
         SetSprite(mouth_, mouth_open_);
-        Place(mouth_, 69, 116);
+        Place(mouth_, 69, 108);
     } else if (happy) {
         SetSprite(mouth_, pet ? mouth_open_ : mouth_happy_);
-        Place(mouth_, pet ? 69 : 68, pet ? 116 : 118);
+        Place(mouth_, pet ? 69 : 68, pet ? 108 : 110);
     } else if (nose) {
         SetSprite(mouth_, mouth_sneeze_);
-        Place(mouth_, 76, 116);
+        Place(mouth_, 76, 108);
     } else if (dizzy) {
         SetSprite(mouth_, mouth_wavy_);
-        Place(mouth_, 70, 120);
+        Place(mouth_, 70, 112);
     } else {
         SetSprite(mouth_, mouth_smile_);
-        Place(mouth_, 70, 118);
+        Place(mouth_, 70, 110);
     }
     Show(mouth_, true);
 
-    const int star_x[4] = {18, 134, 24, 128};
-    const int star_y[4] = {46, 42, 128, 130};
+    const int star_x[4] = {20, 132, 24, 128};
+    const int star_y[4] = {36, 32, 120, 122};
     for (int i = 0; i < 4; ++i) {
         SetSprite(spark_[i], star_sprite_);
         Place(spark_[i], star_x[i], star_y[i]);
@@ -477,11 +463,11 @@ void LiveFace::Paint() {
     }
 
     SetSprite(heart_, heart_sprite_);
-    Place(heart_, 128, 28);
+    Place(heart_, 132, 22);
     Show(heart_, pet);
 
     SetSprite(puff_, puff_sprite_);
-    Place(puff_, 100, 112);
+    Place(puff_, 98, 104);
     Show(puff_, nose);
 }
 

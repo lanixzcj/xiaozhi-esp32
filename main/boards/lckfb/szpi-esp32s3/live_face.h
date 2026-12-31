@@ -13,8 +13,8 @@
 #include "shake_detector.h"
 #include "tilt_tracker.h"
 
-// Pet-like home face for the 320x240 lichuang chat screen. Pre-rendered opaque
-// sprites move only when integer pixels change. Mini-games pause IMU polling.
+// Classic yellow XiaoZhi emoji face for the 320x240 lichuang chat screen.
+// Pre-rendered sprites move only when integer pixels change. Mini-games pause IMU polling.
 class LiveFace {
 public:
     LiveFace(Display* display, AccelSource* accel, std::function<bool()> home_busy);
