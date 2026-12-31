@@ -241,7 +241,9 @@ void LiveFace::Initialize() {
     if (!lock || !lv_layer_top())
         return;
 
-    hit_ = lv_obj_create(lv_layer_top());
+    // Keep the touch catcher on the screen, behind lv_layer_top(). The 玩具
+    // button lives on that top layer, so it always receives its own taps.
+    hit_ = lv_obj_create(lv_screen_active());
     lv_obj_remove_style_all(hit_);
     lv_obj_set_pos(hit_, 0, 0);
     lv_obj_set_size(hit_, LiveFaceLogic::kScreenW, LiveFaceLogic::kScreenH);
@@ -276,21 +278,11 @@ void LiveFace::Initialize() {
     heart_ = MakeImage(root_);
     puff_ = MakeImage(root_);
 
-    auto* layer = lv_layer_top();
-    const uint32_t children = lv_obj_get_child_cnt(layer);
-    for (uint32_t i = 0; i < children; ++i) {
-        auto* child = lv_obj_get_child(layer, i);
-        if (child == hit_ || child == root_)
-            continue;
-        if (lv_obj_get_x(child) == kHomeToyX && lv_obj_get_width(child) == kHomeToyW &&
-            lv_obj_get_height(child) == kHomeToyH)
-            lv_obj_move_foreground(child);
-    }
-
     ready_ = true;
     last_ms_ = lv_tick_get();
     next_blink_ms_ = last_ms_ + 2800;
     SetHomeVisible(true);
+    RaiseToyButton();
     Paint();
 
     lv_timer_create(
@@ -317,6 +309,24 @@ void LiveFace::HideStockFace() {
         display_->SetStockFaceHidden(shown_);
 }
 
+void LiveFace::RaiseToyButton() {
+    auto* layer = lv_layer_top();
+    if (!layer)
+        return;
+    lv_obj_update_layout(layer);
+    const uint32_t children = lv_obj_get_child_cnt(layer);
+    for (uint32_t i = 0; i < children; ++i) {
+        auto* child = lv_obj_get_child(layer, i);
+        if (!child || child == root_)
+            continue;
+        if (lv_obj_get_x(child) == kHomeToyX && lv_obj_get_width(child) == kHomeToyW &&
+            lv_obj_get_height(child) == kHomeToyH) {
+            lv_obj_move_foreground(child);
+            return;
+        }
+    }
+}
+
 void LiveFace::SetHomeVisible(bool visible) {
     if (!ready_)
         return;
@@ -327,6 +337,7 @@ void LiveFace::SetHomeVisible(bool visible) {
         lv_obj_remove_flag(hit_, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(root_, LV_OBJ_FLAG_HIDDEN);
         HideStockFace();
+        RaiseToyButton();
         tilt_.Reset();
         shake_.Reset();
     } else {

@@ -104,6 +104,7 @@ private:
     bool HomeBusy() const;
     void SetHomeVisible(bool visible);
     void HideStockFace();
+    void RaiseToyButton();
     void Poll();
     void Tick(uint32_t now);
     void HandleTap(int x, int y, uint32_t now);

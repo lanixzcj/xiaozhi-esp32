@@ -99,9 +99,11 @@ int main(int argc, char** argv) {
     Box(lv_layer_top(), 0, 0, 320, 24, 0xEFE4CC);
     auto* toy = Box(lv_layer_top(), kHomeToyX, 30, kHomeToyW, kHomeToyH, 0xE2DFC4);
     lv_obj_set_style_radius(toy, 14, 0);
+    lv_obj_add_flag(toy, LV_OBJ_FLAG_CLICKABLE);
     auto* toy_label = lv_label_create(toy);
     lv_label_set_text(toy_label, "TOY");
     lv_obj_center(toy_label);
+    lv_obj_remove_flag(toy_label, LV_OBJ_FLAG_CLICKABLE);
     auto* subtitle = Box(lv_layer_top(), 16, 206, 288, 26, 0xF3E6C8);
     auto* subtitle_label = lv_label_create(subtitle);
     lv_label_set_text(subtitle_label, "hello");
@@ -112,6 +114,20 @@ int main(int argc, char** argv) {
     face.Initialize();
     Advance(20);
     face.DebugShowIdle();
+
+    lv_obj_update_layout(lv_screen_active());
+    lv_obj_update_layout(lv_layer_top());
+    lv_point_t toy_point{kHomeToyX + kHomeToyW / 2, 30 + kHomeToyH / 2};
+    lv_obj_t* toy_hit = lv_indev_search_obj(lv_layer_top(), &toy_point);
+    assert(toy_hit == toy);
+    lv_point_t face_point{172, 112};
+    assert(lv_indev_search_obj(lv_layer_top(), &face_point) != toy);
+    lv_obj_t* face_hit = lv_indev_search_obj(lv_screen_active(), &face_point);
+    assert(face_hit && face_hit != toy);
+    lv_point_t empty_point{40, 160};
+    lv_obj_t* empty_hit = lv_indev_search_obj(lv_screen_active(), &empty_point);
+    assert(empty_hit && empty_hit != toy);
+
     Snapshot("face-idle");
 
     face.DebugTap(172, 70);
