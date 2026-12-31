@@ -236,6 +236,50 @@ void ToyShelf::RequestExit() {
     Application::GetInstance().Schedule([this]() { CloseShelf(); });
 }
 
+void ToyShelf::RequestLaunch(LiveFaceToy toy) {
+    Application::GetInstance().Schedule([this, toy]() {
+        if (visible_.load() || AnyPlayVisible())
+            return;
+        int slot = -1;
+        switch (toy) {
+            case LiveFaceToy::Animal:
+                slot = 0;
+                break;
+            case LiveFaceToy::Transport:
+                slot = 1;
+                break;
+            case LiveFaceToy::Dots:
+                slot = 2;
+                break;
+            case LiveFaceToy::Puzzle:
+                slot = 3;
+                break;
+            case LiveFaceToy::Clock:
+                slot = 4;
+                break;
+            case LiveFaceToy::Bubbles:
+                slot = 5;
+                break;
+            case LiveFaceToy::Paint:
+                slot = 6;
+                break;
+            case LiveFaceToy::Music:
+                slot = 7;
+                break;
+            case LiveFaceToy::Xylo:
+                slot = 8;
+                break;
+            case LiveFaceToy::Ball:
+                slot = 9;
+                break;
+            case LiveFaceToy::None:
+                break;
+        }
+        if (slot >= 0)
+            Launch(slot);
+    });
+}
+
 void ToyShelf::Launch(int slot) {
     const int item = page_ * kPerPage + slot;
     if (item < 0 || item >= kItems || AnyPlayVisible())

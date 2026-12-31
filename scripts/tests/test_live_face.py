@@ -14,6 +14,15 @@ class LiveFaceTests(unittest.TestCase):
         face = (BOARD / "live_face.cc").read_text()
         self.assertIn("live_face_->Initialize()", board)
         self.assertIn("self.screen.peekaboo", board)
+        self.assertIn("self.screen.play_action", board)
+        self.assertIn("self.toy.open", board)
+        self.assertIn("SetPreviewCallback", board)
+        self.assertIn("SetPreviewCovering", face)
+        lcd = (ROOT / "main/display/lcd_display.cc").read_text()
+        self.assertIn("preview_callback_", lcd)
+        stock = lcd.split("void LcdDisplay::SetStockFaceHidden")[1].split("void LcdDisplay::SetPreviewCallback")[0]
+        self.assertNotIn("apply(preview_image_)", stock)
+        self.assertNotIn("preview_image_, LV_OBJ_FLAG_HIDDEN", stock)
         self.assertIn("OnSpokenText", board)
         self.assertIn("Application::GetInstance().Schedule", face)
         self.assertIn("PlayLocalInteractionSound", face)
@@ -67,6 +76,30 @@ int main() {
         fired = shake.Feed(x, 0, 8192, i * 50) || fired;
     }
     assert(fired);
+    assert(FaceCenterY(24) == 112);
+    assert(MatchAction("拍拍手") == Action::Clap);
+    assert(MatchAction("举高高") == Action::HandsUp);
+    assert(MatchAction("点点头") == Action::Nod);
+    assert(MatchAction("转圈圈") == Action::Spin);
+    assert(MatchToy("玩泡泡") == ToyId::Bubbles);
+    assert(MatchToy("滚球") == ToyId::Ball);
+    assert(MatchToy("小木琴") == ToyId::Xylo);
+    assert(MatchToy("今天天气") == ToyId::None);
+    assert(WantsRainbow("看彩虹"));
+    assert(MatchStarColor("蓝色") == 0x4C8FE8);
+    StarReward stars;
+    assert(!stars.Light(10, 0xF05A5A));
+    assert(stars.count() == 1 && stars.color() == 0xF05A5A);
+    stars.Light(20, 0);
+    stars.Light(30, 0);
+    stars.Light(40, 0);
+    assert(stars.Light(50, 0));
+    assert(stars.rainbow() && stars.count() == 5);
+    assert(!stars.Tick(50 + StarReward::kHoldMs - 1));
+    assert(stars.Tick(50 + StarReward::kHoldMs));
+    assert(stars.count() == 0 && !stars.rainbow());
+    stars.ShowRainbow(100);
+    assert(stars.rainbow());
 }
 '''
         with tempfile.TemporaryDirectory() as temporary:

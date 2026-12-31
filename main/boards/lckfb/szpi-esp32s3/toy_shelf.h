@@ -4,6 +4,9 @@
 #include <lvgl.h>
 #include <atomic>
 #include "display.h"
+#include "live_face_logic.h"
+
+using LiveFaceToy = LiveFaceLogic::ToyId;
 
 class AnimalTouchGame;
 class TransportTouchGame;
@@ -28,7 +31,9 @@ public:
              PaintGame* paint, MusicBoxGame* music, XylophoneGame* xylophone, TiltBallGame* ball);
     void Initialize();
     void RequestExit();
+    void RequestLaunch(LiveFaceToy toy);
     bool IsVisible() const { return visible_.load(); }
+    bool AnyPlayVisible() const;
     int page() const { return page_; }
 
 private:
@@ -64,7 +69,6 @@ private:
     void ShowPage();
     void Launch(int slot);
     void Poll();
-    bool AnyPlayVisible() const;
     void DrawIcon(int slot, int item);
     static void Event(lv_event_t* event);
 };

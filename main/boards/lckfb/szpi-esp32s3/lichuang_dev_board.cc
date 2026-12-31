@@ -12,6 +12,7 @@
 #include "esp32_camera.h"
 #include "i2c_device.h"
 #include "live_face.h"
+#include "live_face_logic.h"
 #include "mcp_server.h"
 #include "music_box_game.h"
 #include "paint_game.h"
@@ -23,6 +24,8 @@
 #include "transport_touch_game.h"
 #include "wifi_board.h"
 #include "xylophone_game.h"
+
+#include <cstring>
 
 #include <driver/i2c_master.h>
 #include <driver/spi_common.h>
@@ -457,6 +460,10 @@ private:
         press_to_talk_tool_->Initialize();
 
 #ifndef CONFIG_USE_EMOTE_MESSAGE_STYLE
+        display_->SetPreviewCallback([this](bool showing) {
+            if (live_face_)
+                live_face_->SetPreviewCovering(showing);
+        });
         mcp_server.AddTool(
             "self.screen.peekaboo",
             "Play peekaboo on the home screen. XiaoZhi covers its eyes, then pops out when "
@@ -466,6 +473,63 @@ private:
                 (void)properties;
                 if (live_face_)
                     live_face_->RequestPeekaboo();
+                return true;
+            });
+        mcp_server.AddTool(
+            "self.screen.play_action",
+            "Play a short home-screen action. action must be clap, hands_up, nod, or spin. "
+            "Use for 拍拍手, 举高高, 点点头, or 转圈圈.",
+            PropertyList({Property("action", kPropertyTypeString)}),
+            [this](const PropertyList& properties) {
+                if (!live_face_)
+                    return false;
+                const auto name = properties["action"].value<std::string>();
+                LiveFaceLogic::Action action = LiveFaceLogic::Action::None;
+                if (name == "clap" || name == "拍拍手" || name == "鼓掌")
+                    action = LiveFaceLogic::Action::Clap;
+                else if (name == "hands_up" || name == "举高高")
+                    action = LiveFaceLogic::Action::HandsUp;
+                else if (name == "nod" || name == "点点头")
+                    action = LiveFaceLogic::Action::Nod;
+                else if (name == "spin" || name == "转圈圈")
+                    action = LiveFaceLogic::Action::Spin;
+                if (action == LiveFaceLogic::Action::None)
+                    return false;
+                live_face_->RequestAction(action);
+                return true;
+            });
+        mcp_server.AddTool(
+            "self.screen.reward_star",
+            "Light one reward star on the home screen. Optional color: 红橙黄绿蓝紫粉.",
+            PropertyList({Property("color", kPropertyTypeString, std::string(""))}),
+            [this](const PropertyList& properties) {
+                if (!live_face_)
+                    return false;
+                live_face_->RequestStar(LiveFaceLogic::MatchStarColor(
+                    properties["color"].value<std::string>().c_str()));
+                return true;
+            });
+        mcp_server.AddTool("self.screen.rainbow", "Show the home-screen rainbow reward.",
+                           PropertyList(), [this](const PropertyList& properties) {
+                               (void)properties;
+                               if (!live_face_)
+                                   return false;
+                               live_face_->RequestRainbow();
+                               return true;
+                           });
+        mcp_server.AddTool(
+            "self.toy.open",
+            "Open one toy-shelf game from the home screen. name is 泡泡, 滚球, 小木琴, 涂鸦, "
+            "音乐盒, 动物, 交通, 点点点, 拼图, or 时钟.",
+            PropertyList({Property("name", kPropertyTypeString)}),
+            [this](const PropertyList& properties) {
+                if (!toy_shelf_ || toy_shelf_->IsVisible() || toy_shelf_->AnyPlayVisible())
+                    return false;
+                const auto toy =
+                    LiveFaceLogic::MatchToy(properties["name"].value<std::string>().c_str());
+                if (toy == LiveFaceLogic::ToyId::None)
+                    return false;
+                toy_shelf_->RequestLaunch(toy);
                 return true;
             });
 #endif
@@ -500,6 +564,14 @@ public:
 
     void OnSpokenText(const char* role, const char* text) override {
 #ifndef CONFIG_USE_EMOTE_MESSAGE_STYLE
+        if (role && text && std::strcmp(role, "user") == 0 && toy_shelf_ &&
+            !toy_shelf_->IsVisible() && !toy_shelf_->AnyPlayVisible()) {
+            const auto toy = LiveFaceLogic::MatchToy(text);
+            if (toy != LiveFaceLogic::ToyId::None) {
+                toy_shelf_->RequestLaunch(toy);
+                return;
+            }
+        }
         if (live_face_)
             live_face_->OnSpokenText(role, text);
 #else

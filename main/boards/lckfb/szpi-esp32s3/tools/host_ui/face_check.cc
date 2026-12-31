@@ -128,7 +128,16 @@ int main(int argc, char** argv) {
     lv_obj_t* empty_hit = lv_indev_search_obj(lv_screen_active(), &empty_point);
     assert(empty_hit && empty_hit != toy);
 
+    assert(face.face_center_y() == LiveFaceLogic::FaceCenterY(24));
     Snapshot("face-idle");
+
+    face.DebugActionFrame(LiveFaceLogic::Action::Clap, 200);
+    Snapshot("face-action-clap");
+    face.DebugActionFrame(LiveFaceLogic::Action::HandsUp, 200);
+    Snapshot("face-action-hands-up");
+    face.DebugStarsRainbow();
+    Snapshot("face-stars-rainbow");
+    face.DebugShowIdle();
 
     face.DebugTap(172, 70);
     Application::GetInstance().Flush();

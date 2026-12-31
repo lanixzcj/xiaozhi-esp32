@@ -396,6 +396,7 @@ void LcdDisplay::SetStockFaceHidden(bool hidden) {
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
     };
     apply(emoji_box_);
+    // preview_image_ is independent and must stay visible while a photo is shown.
     if (hidden) {
         apply(emoji_image_);
         apply(emoji_label_);
@@ -408,6 +409,10 @@ void LcdDisplay::SetStockFaceHidden(bool hidden) {
         lv_obj_add_flag(emoji_image_, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(emoji_label_, LV_OBJ_FLAG_HIDDEN);
     }
+}
+
+void LcdDisplay::SetPreviewCallback(std::function<void(bool)> callback) {
+    preview_callback_ = std::move(callback);
 }
 
 int LcdDisplay::GetTopBarBottom() const {
@@ -1127,12 +1132,15 @@ void LcdDisplay::SetPreviewImage(std::unique_ptr<LvglImage> image) {
 
     if (image == nullptr) {
         esp_timer_stop(preview_timer_);
-        lv_obj_remove_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
+        if (!stock_face_hidden_)
+            lv_obj_remove_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(preview_image_, LV_OBJ_FLAG_HIDDEN);
         preview_image_cached_.reset();
-        if (gif_controller_) {
+        if (gif_controller_ && !stock_face_hidden_) {
             gif_controller_->Start();
         }
+        if (preview_callback_)
+            preview_callback_(false);
         return;
     }
 
@@ -1150,6 +1158,8 @@ void LcdDisplay::SetPreviewImage(std::unique_ptr<LvglImage> image) {
     }
     lv_obj_add_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(preview_image_, LV_OBJ_FLAG_HIDDEN);
+    if (preview_callback_)
+        preview_callback_(true);
     esp_timer_stop(preview_timer_);
     ESP_ERROR_CHECK(esp_timer_start_once(preview_timer_, PREVIEW_IMAGE_DURATION_MS * 1000));
 }

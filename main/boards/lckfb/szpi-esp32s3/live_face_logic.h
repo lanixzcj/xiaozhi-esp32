@@ -74,6 +74,139 @@ inline Zone HitZone(int x, int y, int top_bar_bottom, int toy_y) {
     return Zone::Look;
 }
 
+inline int FaceCenterY(int top_bar_bottom) {
+    if (top_bar_bottom < 0)
+        top_bar_bottom = 0;
+    return (top_bar_bottom + kSubtitleTop) / 2;
+}
+
+enum class Action { None, Clap, HandsUp, Nod, Spin };
+enum class ToyId {
+    None,
+    Animal,
+    Transport,
+    Dots,
+    Puzzle,
+    Clock,
+    Bubbles,
+    Paint,
+    Music,
+    Xylo,
+    Ball
+};
+
+inline Action MatchAction(const char* text) {
+    if (!text || !text[0])
+        return Action::None;
+    if (Contains(text, "拍拍手") || Contains(text, "鼓掌"))
+        return Action::Clap;
+    if (Contains(text, "举高高"))
+        return Action::HandsUp;
+    if (Contains(text, "点点头"))
+        return Action::Nod;
+    if (Contains(text, "转圈圈"))
+        return Action::Spin;
+    return Action::None;
+}
+
+inline ToyId MatchToy(const char* text) {
+    if (!text || !text[0])
+        return ToyId::None;
+    if (Contains(text, "玩泡泡") || Contains(text, "吹泡泡") || Contains(text, "打开泡泡"))
+        return ToyId::Bubbles;
+    if (Contains(text, "玩滚球") || Contains(text, "打开滚球") || Contains(text, "滚球"))
+        return ToyId::Ball;
+    if (Contains(text, "弹木琴") || Contains(text, "玩木琴") || Contains(text, "小木琴"))
+        return ToyId::Xylo;
+    if (Contains(text, "玩涂鸦") || Contains(text, "打开涂鸦") || Contains(text, "画画"))
+        return ToyId::Paint;
+    if (Contains(text, "听音乐盒") || Contains(text, "音乐盒"))
+        return ToyId::Music;
+    if (Contains(text, "看动物") || Contains(text, "玩动物") || Contains(text, "小动物"))
+        return ToyId::Animal;
+    if (Contains(text, "看小车") || Contains(text, "玩小车") || Contains(text, "交通工具"))
+        return ToyId::Transport;
+    if (Contains(text, "点点点") || Contains(text, "玩点点"))
+        return ToyId::Dots;
+    if (Contains(text, "玩拼图") || Contains(text, "打开拼图"))
+        return ToyId::Puzzle;
+    if (Contains(text, "看时钟") || Contains(text, "小时钟"))
+        return ToyId::Clock;
+    return ToyId::None;
+}
+
+inline bool WantsRainbow(const char* text) { return Contains(text, "彩虹"); }
+
+inline uint32_t MatchStarColor(const char* text) {
+    if (!text)
+        return 0;
+    if (Contains(text, "红"))
+        return 0xF05A5A;
+    if (Contains(text, "橙"))
+        return 0xF0A03A;
+    if (Contains(text, "黄"))
+        return 0xF6C84D;
+    if (Contains(text, "绿"))
+        return 0x5CBC6A;
+    if (Contains(text, "蓝"))
+        return 0x4C8FE8;
+    if (Contains(text, "紫"))
+        return 0xA56BE0;
+    if (Contains(text, "粉"))
+        return 0xF08AB0;
+    return 0;
+}
+
+class StarReward {
+public:
+    static constexpr int kMax = 5;
+    static constexpr uint32_t kHoldMs = 4500;
+
+    int count() const { return count_; }
+    bool rainbow() const { return rainbow_; }
+    uint32_t color() const { return color_; }
+
+    bool Light(uint32_t now, uint32_t color) {
+        if (color)
+            color_ = color;
+        if (count_ < kMax)
+            ++count_;
+        if (count_ >= kMax) {
+            rainbow_ = true;
+            clear_at_ = now + kHoldMs;
+        }
+        return rainbow_;
+    }
+
+    void ShowRainbow(uint32_t now) {
+        rainbow_ = true;
+        if (count_ < kMax)
+            count_ = kMax;
+        clear_at_ = now + kHoldMs;
+    }
+
+    bool Tick(uint32_t now) {
+        if (clear_at_ != 0 && now >= clear_at_) {
+            Reset();
+            return true;
+        }
+        return false;
+    }
+
+    void Reset() {
+        count_ = 0;
+        rainbow_ = false;
+        clear_at_ = 0;
+        color_ = 0xF6C84D;
+    }
+
+private:
+    int count_ = 0;
+    bool rainbow_ = false;
+    uint32_t clear_at_ = 0;
+    uint32_t color_ = 0xF6C84D;
+};
+
 inline int LeanPixels(int pull_mg) {
     if (pull_mg > -kTiltDeadzoneMg && pull_mg < kTiltDeadzoneMg)
         return 0;

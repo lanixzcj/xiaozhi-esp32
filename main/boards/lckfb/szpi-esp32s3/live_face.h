@@ -21,6 +21,10 @@ public:
     void Initialize();
     void OnSpokenText(const char* role, const char* text);
     void RequestPeekaboo();
+    void RequestAction(LiveFaceLogic::Action action);
+    void RequestStar(uint32_t color);
+    void RequestRainbow();
+    void SetPreviewCovering(bool covering);
     bool IsActive() const { return ready_; }
     LiveFaceLogic::PeekState peek_state() const { return peek_.state(); }
 
@@ -30,6 +34,9 @@ public:
     void DebugSetLean(int lean_x, int lean_y);
     void DebugTick(uint32_t now);
     void DebugShowIdle();
+    void DebugActionFrame(LiveFaceLogic::Action action, uint32_t elapsed_ms);
+    void DebugStarsRainbow();
+    int face_center_y() const { return face_cy_; }
 
 private:
     enum class Mood { Idle, Blink, Look, Pet, Nose, Tickle, Dizzy, Hide, Reveal };
@@ -60,6 +67,9 @@ private:
     lv_obj_t* paw_[2] = {};
     lv_obj_t* heart_ = nullptr;
     lv_obj_t* puff_ = nullptr;
+    lv_obj_t* reward_star_[5] = {};
+    lv_obj_t* rainbow_ = nullptr;
+    lv_obj_t* action_hand_[2] = {};
 
     Sprite head_sprite_;
     Sprite eye_idle_;
@@ -81,6 +91,8 @@ private:
     Sprite star_sprite_;
     Sprite heart_sprite_;
     Sprite puff_sprite_;
+    Sprite rainbow_sprite_;
+    Sprite reward_star_sprite_;
 
     std::atomic<bool> poll_pending_{false};
     bool ready_ = false;
@@ -100,6 +112,14 @@ private:
     int drawn_lean_y_ = 99;
     Mood drawn_mood_ = Mood::Idle;
     bool paint_dirty_ = true;
+    bool preview_covering_ = false;
+    int face_cy_ = LiveFaceLogic::kHeadCy;
+    LiveFaceLogic::Action action_ = LiveFaceLogic::Action::None;
+    uint32_t action_started_ = 0;
+    int action_dx_ = 0;
+    int action_dy_ = 0;
+    LiveFaceLogic::StarReward stars_;
+    bool role_is_user_ = false;
 
     bool HomeBusy() const;
     void SetHomeVisible(bool visible);
@@ -112,6 +132,9 @@ private:
     void StartMood(Mood mood, uint32_t now, uint32_t hold_ms);
     void StartPeekHide(uint32_t now);
     void StartPeekReveal(uint32_t now);
+    void StartAction(LiveFaceLogic::Action action, uint32_t now);
+    void StepAction(uint32_t now);
+    void ApplyRewardSprites();
     void PlayCue(int cue);
     void BuildSprites();
     void Paint();

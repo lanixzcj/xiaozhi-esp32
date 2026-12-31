@@ -232,6 +232,27 @@ void LiveFace::BuildSprites() {
     FillEllipse(puff_sprite_.pixels, 18, 14, 6, 8, 4.5f, 3.6f, 0xFFF8F0);
     FillEllipse(puff_sprite_.pixels, 18, 14, 12, 6, 4.0f, 3.4f, 0xFFF8F0);
     FillEllipse(puff_sprite_.pixels, 18, 14, 13, 10, 2.2f, 2.0f, kStar);
+
+    prep(reward_star_sprite_, 16, 16);
+    FillEllipse(reward_star_sprite_.pixels, 16, 16, 8, 8, 2.2f, 7.2f, kStar);
+    FillEllipse(reward_star_sprite_.pixels, 16, 16, 8, 8, 7.2f, 2.2f, kStar);
+    FillEllipse(reward_star_sprite_.pixels, 16, 16, 8, 8, 2.0f, 2.0f, 0xFFF4C4);
+
+    prep(rainbow_sprite_, 120, 36);
+    const uint32_t bands[5] = {0xF05A5A, 0xF0A03A, 0xF6C84D, 0x5CBC6A, 0x4C8FE8};
+    for (int i = 0; i < 5; ++i) {
+        const float rx = 54.f - i * 5.f;
+        const float ry = 28.f - i * 3.f;
+        for (int y = 0; y < 36; ++y) {
+            for (int x = 0; x < 120; ++x) {
+                const float nx = (x + 0.5f - 60.f) / rx;
+                const float ny = (y + 0.5f - 32.f) / ry;
+                const float d = std::sqrt(nx * nx + ny * ny);
+                if (y < 32 && d > 0.78f && d < 1.02f)
+                    Stamp(rainbow_sprite_.pixels, 120, 36, x, y, bands[i], 1.f);
+            }
+        }
+    }
 }
 
 void LiveFace::Initialize() {
@@ -257,7 +278,8 @@ void LiveFace::Initialize() {
     root_ = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(root_);
     lv_obj_set_size(root_, kRootW, kRootH);
-    lv_obj_set_pos(root_, LiveFaceLogic::kHeadCx - kRootW / 2, LiveFaceLogic::kHeadCy - 84);
+    face_cy_ = LiveFaceLogic::FaceCenterY(display_->GetTopBarBottom());
+    lv_obj_set_pos(root_, LiveFaceLogic::kHeadCx - kRootW / 2, face_cy_ - 84);
     lv_obj_set_style_bg_opa(root_, LV_OPA_TRANSP, 0);
     lv_obj_remove_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(root_, LV_OBJ_FLAG_CLICKABLE);
@@ -277,6 +299,11 @@ void LiveFace::Initialize() {
     paw_[1] = MakeImage(root_);
     heart_ = MakeImage(root_);
     puff_ = MakeImage(root_);
+    rainbow_ = MakeImage(root_);
+    action_hand_[0] = MakeImage(root_);
+    action_hand_[1] = MakeImage(root_);
+    for (int i = 0; i < 5; ++i)
+        reward_star_[i] = MakeImage(root_);
 
     ready_ = true;
     last_ms_ = lv_tick_get();
@@ -299,6 +326,8 @@ void LiveFace::Initialize() {
 }
 
 bool LiveFace::HomeBusy() const {
+    if (preview_covering_)
+        return true;
     if (home_busy_ && home_busy_())
         return true;
     return Application::GetInstance().IsLocalInteractionActive();
@@ -389,8 +418,8 @@ void LiveFace::Paint() {
     drawn_lean_x_ = lean_x_;
     drawn_lean_y_ = lean_y_;
 
-    Place(root_, LiveFaceLogic::kHeadCx - kRootW / 2 + lean_x_,
-          LiveFaceLogic::kHeadCy - 84 + lean_y_);
+    Place(root_, LiveFaceLogic::kHeadCx - kRootW / 2 + lean_x_ + action_dx_,
+          face_cy_ - 84 + lean_y_ + action_dy_);
 
     const bool hide = mood_ == Mood::Hide;
     const bool dizzy = mood_ == Mood::Dizzy;
@@ -480,6 +509,52 @@ void LiveFace::Paint() {
     SetSprite(puff_, puff_sprite_);
     Place(puff_, 98, 104);
     Show(puff_, nose);
+
+    const bool acting = action_ != LiveFaceLogic::Action::None;
+    const bool clap = action_ == LiveFaceLogic::Action::Clap;
+    const bool hands_up = action_ == LiveFaceLogic::Action::HandsUp;
+    for (int i = 0; i < 2; ++i) {
+        SetSprite(action_hand_[i], paw_sprite_[i]);
+        if (clap) {
+            const int gap = ((action_started_ / 180) % 2 == 0) ? 0 : 8;
+            Place(action_hand_[i], i == 0 ? 28 + gap : 88 - gap, 78);
+        } else if (hands_up) {
+            Place(action_hand_[i], i == 0 ? 22 : 94, 18);
+        }
+        Show(action_hand_[i], clap || hands_up);
+        if (clap || hands_up)
+            Show(eye_[i], true);
+    }
+    if (acting && action_ == LiveFaceLogic::Action::Nod) {
+        SetSprite(eye_[0], eye_happy_[0]);
+        SetSprite(eye_[1], eye_happy_[1]);
+        Place(eye_[0], 48, 74);
+        Place(eye_[1], 92, 74);
+    }
+    if (acting && action_ == LiveFaceLogic::Action::Spin) {
+        SetSprite(eye_[0], eye_big_);
+        SetSprite(eye_[1], eye_big_);
+    }
+
+    ApplyRewardSprites();
+}
+
+void LiveFace::ApplyRewardSprites() {
+    SetSprite(rainbow_, rainbow_sprite_);
+    Place(rainbow_, 24, 4);
+    Show(rainbow_, stars_.rainbow());
+    const int sx[5] = {28, 48, 76, 104, 124};
+    const int sy[5] = {28, 14, 8, 14, 28};
+    for (int i = 0; i < 5; ++i) {
+        SetSprite(reward_star_[i], reward_star_sprite_);
+        Place(reward_star_[i], sx[i], sy[i]);
+        Show(reward_star_[i], i < stars_.count());
+        if (reward_star_[i] && stars_.color() != 0)
+            lv_obj_set_style_image_recolor(reward_star_[i], lv_color_hex(stars_.color()), 0);
+        if (reward_star_[i])
+            lv_obj_set_style_image_recolor_opa(
+                reward_star_[i], stars_.color() == 0xF6C84D ? LV_OPA_TRANSP : LV_OPA_60, 0);
+    }
 }
 
 void LiveFace::PlayCue(int cue) {
@@ -562,12 +637,36 @@ void LiveFace::HandleSpeech(const char* text, uint32_t now) {
     if (!shown_ || HomeBusy())
         return;
     const auto phrase = LiveFaceLogic::MatchPeekPhrase(text);
-    if (!keywords_.Accept(phrase, text, now))
+    if (phrase != LiveFaceLogic::PeekPhrase::None) {
+        if (!keywords_.Accept(phrase, text, now))
+            return;
+        if (phrase == LiveFaceLogic::PeekPhrase::Hide)
+            StartPeekHide(now);
+        else if (phrase == LiveFaceLogic::PeekPhrase::Reveal)
+            StartPeekReveal(now);
         return;
-    if (phrase == LiveFaceLogic::PeekPhrase::Hide)
-        StartPeekHide(now);
-    else if (phrase == LiveFaceLogic::PeekPhrase::Reveal)
-        StartPeekReveal(now);
+    }
+    const auto action = LiveFaceLogic::MatchAction(text);
+    if (action != LiveFaceLogic::Action::None) {
+        StartAction(action, now);
+        return;
+    }
+    if (LiveFaceLogic::WantsRainbow(text)) {
+        stars_.ShowRainbow(now);
+        paint_dirty_ = true;
+        Paint();
+        PlayCue(static_cast<int>(live_face_sounds::Cue::Rainbow));
+        return;
+    }
+    // User speech that did not open a toy still lights a star. The board skips
+    // this path after launching a toy, and assistant lines do not award stars.
+    if (role_is_user_) {
+        stars_.Light(now, LiveFaceLogic::MatchStarColor(text));
+        paint_dirty_ = true;
+        Paint();
+        PlayCue(static_cast<int>(stars_.rainbow() ? live_face_sounds::Cue::Rainbow
+                                                  : live_face_sounds::Cue::Star));
+    }
 }
 
 void LiveFace::Tick(uint32_t now) {
@@ -588,10 +687,13 @@ void LiveFace::Tick(uint32_t now) {
     }
 
     if (peek_.state() == LiveFaceLogic::PeekState::Idle && mood_ == Mood::Idle &&
-        now >= next_blink_ms_) {
+        action_ == LiveFaceLogic::Action::None && now >= next_blink_ms_) {
         StartMood(Mood::Blink, now, LiveFaceLogic::kBlinkHoldMs);
         next_blink_ms_ = now + 3200;
     }
+    StepAction(now);
+    if (stars_.Tick(now))
+        paint_dirty_ = true;
     Paint();
 }
 
@@ -637,12 +739,14 @@ void LiveFace::OnSpokenText(const char* role, const char* text) {
     (void)role;
     if (!text)
         return;
-    Application::GetInstance().Schedule([this, message = std::string(text)]() {
-        DisplayLockGuard lock(display_);
-        if (!lock)
-            return;
-        HandleSpeech(message.c_str(), lv_tick_get());
-    });
+    Application::GetInstance().Schedule(
+        [this, message = std::string(text), user = role && std::strcmp(role, "user") == 0]() {
+            DisplayLockGuard lock(display_);
+            if (!lock)
+                return;
+            role_is_user_ = user;
+            HandleSpeech(message.c_str(), lv_tick_get());
+        });
 }
 
 void LiveFace::RequestPeekaboo() {
@@ -689,10 +793,131 @@ void LiveFace::DebugSetLean(int lean_x, int lean_y) {
 
 void LiveFace::DebugTick(uint32_t now) { Tick(now); }
 
+void LiveFace::StartAction(LiveFaceLogic::Action action, uint32_t now) {
+    if (action == LiveFaceLogic::Action::None || !shown_ || HomeBusy())
+        return;
+    if (peek_.state() != LiveFaceLogic::PeekState::Idle)
+        return;
+    action_ = action;
+    action_started_ = now;
+    action_dx_ = 0;
+    action_dy_ = 0;
+    paint_dirty_ = true;
+    Paint();
+    using Cue = live_face_sounds::Cue;
+    if (action == LiveFaceLogic::Action::Clap)
+        PlayCue(static_cast<int>(Cue::Clap));
+    else if (action == LiveFaceLogic::Action::HandsUp)
+        PlayCue(static_cast<int>(Cue::HandsUp));
+    else if (action == LiveFaceLogic::Action::Nod)
+        PlayCue(static_cast<int>(Cue::Nod));
+    else
+        PlayCue(static_cast<int>(Cue::Spin));
+}
+
+void LiveFace::StepAction(uint32_t now) {
+    if (action_ == LiveFaceLogic::Action::None)
+        return;
+    const uint32_t elapsed = now - action_started_;
+    if (elapsed >= 2800) {
+        action_ = LiveFaceLogic::Action::None;
+        action_dx_ = 0;
+        action_dy_ = 0;
+        paint_dirty_ = true;
+        return;
+    }
+    int dx = 0;
+    int dy = 0;
+    if (action_ == LiveFaceLogic::Action::HandsUp) {
+        dy = (elapsed / 180) % 2 == 0 ? -8 : -2;
+    } else if (action_ == LiveFaceLogic::Action::Nod) {
+        dy = (elapsed / 220) % 2 == 0 ? 0 : 5;
+    } else if (action_ == LiveFaceLogic::Action::Spin) {
+        const int step = int((elapsed / 120) % 8);
+        constexpr int kDx[8] = {0, 6, 8, 6, 0, -6, -8, -6};
+        constexpr int kDy[8] = {-8, -6, 0, 6, 8, 6, 0, -6};
+        dx = kDx[step];
+        dy = kDy[step];
+    } else if (action_ == LiveFaceLogic::Action::Clap) {
+        dy = 0;
+    }
+    if (dx != action_dx_ || dy != action_dy_ || action_ == LiveFaceLogic::Action::Clap) {
+        action_dx_ = dx;
+        action_dy_ = dy;
+        paint_dirty_ = true;
+    }
+    action_started_ = now - elapsed;
+}
+
+void LiveFace::RequestAction(LiveFaceLogic::Action action) {
+    Application::GetInstance().Schedule([this, action]() {
+        DisplayLockGuard lock(display_);
+        if (!lock)
+            return;
+        StartAction(action, lv_tick_get());
+    });
+}
+
+void LiveFace::RequestStar(uint32_t color) {
+    Application::GetInstance().Schedule([this, color]() {
+        DisplayLockGuard lock(display_);
+        if (!lock || !shown_ || HomeBusy())
+            return;
+        stars_.Light(lv_tick_get(), color);
+        paint_dirty_ = true;
+        Paint();
+        PlayCue(static_cast<int>(stars_.rainbow() ? live_face_sounds::Cue::Rainbow
+                                                  : live_face_sounds::Cue::Star));
+    });
+}
+
+void LiveFace::RequestRainbow() {
+    Application::GetInstance().Schedule([this]() {
+        DisplayLockGuard lock(display_);
+        if (!lock || !shown_ || HomeBusy())
+            return;
+        stars_.ShowRainbow(lv_tick_get());
+        paint_dirty_ = true;
+        Paint();
+        PlayCue(static_cast<int>(live_face_sounds::Cue::Rainbow));
+    });
+}
+
+void LiveFace::SetPreviewCovering(bool covering) {
+    Application::GetInstance().Schedule([this, covering]() {
+        preview_covering_ = covering;
+        DisplayLockGuard lock(display_);
+        if (!lock)
+            return;
+        SetHomeVisible(!HomeBusy());
+        if (shown_)
+            RaiseToyButton();
+    });
+}
+
 void LiveFace::DebugShowIdle() {
     peek_.Reset();
+    stars_.Reset();
+    action_ = LiveFaceLogic::Action::None;
+    action_dx_ = action_dy_ = 0;
     mood_ = Mood::Idle;
     look_x_ = look_y_ = lean_x_ = lean_y_ = 0;
+    paint_dirty_ = true;
+    Paint();
+}
+
+void LiveFace::DebugActionFrame(LiveFaceLogic::Action action, uint32_t elapsed_ms) {
+    DebugShowIdle();
+    action_ = action;
+    action_started_ = lv_tick_get() - elapsed_ms;
+    StepAction(lv_tick_get());
+    paint_dirty_ = true;
+    Paint();
+}
+
+void LiveFace::DebugStarsRainbow() {
+    DebugShowIdle();
+    stars_.ShowRainbow(lv_tick_get());
     paint_dirty_ = true;
     Paint();
 }

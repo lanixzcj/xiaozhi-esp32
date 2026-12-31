@@ -28,6 +28,12 @@ CUES = (
     ("kDizzy", "Dizzy", 0.42),
     ("kHide", "Hide", 0.32),
     ("kReveal", "Reveal", 0.40),
+    ("kClap", "Clap", 0.42),
+    ("kHandsUp", "HandsUp", 0.40),
+    ("kNod", "Nod", 0.42),
+    ("kSpin", "Spin", 0.48),
+    ("kStar", "Star", 0.28),
+    ("kRainbow", "Rainbow", 0.54),
 )
 
 
@@ -73,6 +79,23 @@ def render(name, duration):
         elif name == "Reveal":
             sample = tone(t, 659.25, 0.00, 0.12) + tone(t, 783.99, 0.10, 0.12)
             sample += tone(t, 1046.50, 0.20, 0.16, 0.8)
+        elif name == "Clap":
+            sample = tone(t, 880.0, 0.00, 0.10) + tone(t, 880.0, 0.16, 0.10, 0.9)
+            sample += tone(t, 988.0, 0.30, 0.10, 0.8)
+        elif name == "HandsUp":
+            sample = tone(t, 523.25, 0.00, 0.12) + tone(t, 659.25, 0.12, 0.12)
+            sample += tone(t, 783.99, 0.24, 0.14, 0.85)
+        elif name == "Nod":
+            sample = tone(t, 587.33, 0.00, 0.12, 0.8) + tone(t, 587.33, 0.18, 0.12, 0.8)
+            sample += tone(t, 659.25, 0.32, 0.10, 0.7)
+        elif name == "Spin":
+            sample = tone(t, 659.25, 0.00, 0.10) + tone(t, 783.99, 0.10, 0.10)
+            sample += tone(t, 987.77, 0.20, 0.10) + tone(t, 1174.7, 0.30, 0.14, 0.8)
+        elif name == "Star":
+            sample = tone(t, 1318.5, 0.00, 0.16, 0.8) + tone(t, 1760.0, 0.08, 0.16, 0.55)
+        elif name == "Rainbow":
+            sample = tone(t, 523.25, 0.00, 0.12) + tone(t, 659.25, 0.10, 0.12)
+            sample += tone(t, 783.99, 0.20, 0.12) + tone(t, 1046.50, 0.32, 0.18, 0.85)
         values.append(sample)
     peak = max(abs(value) for value in values)
     if peak <= 0:
