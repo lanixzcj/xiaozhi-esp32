@@ -82,6 +82,11 @@ public:
     virtual void SetPowerSaveLevel(PowerSaveLevel level) = 0;
     virtual std::string GetBoardJson() = 0;
     virtual std::string GetDeviceStatusJson() = 0;
+    // Main-task notice of user STT or assistant subtitle text. Boards may ignore it.
+    virtual void OnSpokenText(const char* role, const char* text) {
+        (void)role;
+        (void)text;
+    }
 };
 
 #define DECLARE_BOARD(BOARD_CLASS_NAME) \

@@ -149,6 +149,8 @@ public:
     // Main-task exclusive playback: suspends capture and rejects ordinary/remote audio.
     // Releasing does not restart capture. Application restores the safe runtime state.
     void SetLocalInteractionActive(bool active);
+    // Brief admission for home-screen cues. Does not suspend capture or chat.
+    void SetHomeCueActive(bool active);
     // Accept a complete short Ogg only when playback is drained; never waits or queues taps.
     bool PlayLocalInteractionSound(std::string_view sound);
     bool ReadAudioData(std::vector<int16_t>& data, int sample_rate, int samples);
@@ -203,6 +205,7 @@ private:
     uint32_t playback_generation_ = 0;
     uint32_t input_generation_ = 0;
     std::atomic<bool> local_interaction_active_{false};
+    std::atomic<bool> home_cue_active_{false};
     // For server AEC
     FixedQueue<uint32_t, MAX_TIMESTAMPS_IN_QUEUE> timestamp_queue_;
 

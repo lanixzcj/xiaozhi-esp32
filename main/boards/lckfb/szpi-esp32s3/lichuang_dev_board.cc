@@ -1,5 +1,6 @@
 #include "animal_touch_game.h"
 #include "application.h"
+#include "block_stack_game.h"
 #include "bubble_game.h"
 #include "button.h"
 #include "clock_tool.h"
@@ -11,6 +12,8 @@
 #include "dot_tap_game.h"
 #include "esp32_camera.h"
 #include "i2c_device.h"
+#include "live_face.h"
+#include "live_face_logic.h"
 #include "mcp_server.h"
 #include "music_box_game.h"
 #include "paint_game.h"
@@ -22,6 +25,8 @@
 #include "transport_touch_game.h"
 #include "wifi_board.h"
 #include "xylophone_game.h"
+
+#include <cstring>
 
 #include <driver/i2c_master.h>
 #include <driver/spi_common.h>
@@ -93,7 +98,9 @@ private:
     MusicBoxGame* music_box_game_ = nullptr;
     XylophoneGame* xylophone_game_ = nullptr;
     TiltBallGame* tilt_ball_game_ = nullptr;
+    BlockStackGame* block_game_ = nullptr;
     ToyShelf* toy_shelf_ = nullptr;
+    LiveFace* live_face_ = nullptr;
 #endif
 
     void InitializeI2c() {
@@ -175,6 +182,10 @@ private:
                 tilt_ball_game_->RequestExit();
                 return;
             }
+            if (block_game_ && block_game_->IsVisible()) {
+                block_game_->RequestExit();
+                return;
+            }
             if (toy_shelf_ && toy_shelf_->IsVisible()) {
                 toy_shelf_->RequestExit();
                 return;
@@ -204,6 +215,7 @@ private:
                 (music_box_game_ && music_box_game_->IsVisible()) ||
                 (xylophone_game_ && xylophone_game_->IsVisible()) ||
                 (tilt_ball_game_ && tilt_ball_game_->IsVisible()) ||
+                (block_game_ && block_game_->IsVisible()) ||
                 (toy_shelf_ && toy_shelf_->IsVisible())) {
                 return;
             }
@@ -224,6 +236,7 @@ private:
                 (music_box_game_ && music_box_game_->IsVisible()) ||
                 (xylophone_game_ && xylophone_game_->IsVisible()) ||
                 (tilt_ball_game_ && tilt_ball_game_->IsVisible()) ||
+                (block_game_ && block_game_->IsVisible()) ||
                 (toy_shelf_ && toy_shelf_->IsVisible())) {
                 return;
             }
@@ -246,6 +259,7 @@ private:
                 (music_box_game_ && music_box_game_->IsVisible()) ||
                 (xylophone_game_ && xylophone_game_->IsVisible()) ||
                 (tilt_ball_game_ && tilt_ball_game_->IsVisible()) ||
+                (block_game_ && block_game_->IsVisible()) ||
                 (toy_shelf_ && toy_shelf_->IsVisible())) {
                 return;
             }
@@ -359,9 +373,25 @@ private:
                 music_box_game_ = new MusicBoxGame(display_);
                 xylophone_game_ = new XylophoneGame(display_);
                 tilt_ball_game_ = new TiltBallGame(display_, &imu_);
-                toy_shelf_ = new ToyShelf(display_, animal_game_, transport_game_, dot_game_,
-                                          puzzle_game_, clock_tool_, bubble_game_, paint_game_,
-                                          music_box_game_, xylophone_game_, tilt_ball_game_);
+                block_game_ = new BlockStackGame(display_);
+                toy_shelf_ =
+                    new ToyShelf(display_, animal_game_, transport_game_, dot_game_, puzzle_game_,
+                                 clock_tool_, bubble_game_, paint_game_, music_box_game_,
+                                 xylophone_game_, tilt_ball_game_, block_game_);
+                live_face_ = new LiveFace(display_, &imu_, [this]() {
+                    return (toy_shelf_ && toy_shelf_->IsVisible()) ||
+                           (animal_game_ && animal_game_->IsVisible()) ||
+                           (transport_game_ && transport_game_->IsVisible()) ||
+                           (dot_game_ && dot_game_->IsVisible()) ||
+                           (puzzle_game_ && puzzle_game_->IsVisible()) ||
+                           (clock_tool_ && clock_tool_->IsVisible()) ||
+                           (bubble_game_ && bubble_game_->IsVisible()) ||
+                           (paint_game_ && paint_game_->IsVisible()) ||
+                           (music_box_game_ && music_box_game_->IsVisible()) ||
+                           (xylophone_game_ && xylophone_game_->IsVisible()) ||
+                           (tilt_ball_game_ && tilt_ball_game_->IsVisible()) ||
+                           (block_game_ && block_game_->IsVisible());
+                });
                 // Run after Application has initialized display, audio and callbacks.
                 Application::GetInstance().Schedule([this]() {
                     animal_game_->Initialize();
@@ -374,7 +404,9 @@ private:
                     music_box_game_->Initialize();
                     xylophone_game_->Initialize();
                     tilt_ball_game_->Initialize();
+                    block_game_->Initialize();
                     toy_shelf_->Initialize();
+                    live_face_->Initialize();
                 });
             }
 #else
@@ -439,6 +471,73 @@ private:
         // Allow switching between press-to-talk (长按说话) and click-to-talk (单击唤醒)
         press_to_talk_tool_ = new PressToTalkMcpTool();
         press_to_talk_tool_->Initialize();
+
+#ifndef CONFIG_USE_EMOTE_MESSAGE_STYLE
+        display_->SetPreviewCallback([this](bool showing) {
+            if (live_face_)
+                live_face_->SetPreviewCovering(showing);
+        });
+        mcp_server.AddTool(
+            "self.screen.peekaboo",
+            "Play peekaboo on the home screen. XiaoZhi covers its eyes, then pops out when "
+            "the child taps, says a reveal phrase, or after a short wait. Use when the user "
+            "asks to play 藏猫猫 / 躲猫猫 / peekaboo.",
+            PropertyList(), [this](const PropertyList& properties) {
+                (void)properties;
+                if (live_face_)
+                    live_face_->RequestPeekaboo();
+                return true;
+            });
+        mcp_server.AddTool(
+            "self.screen.play_action",
+            "Play a short home-screen action. action may be clap, hands_up, nod, spin, "
+            "wave_hello, wave_bye, laugh, surprise, pout, yawn, kiss, shy, eat, dance, or hiccup.",
+            PropertyList({Property("action", kPropertyTypeString)}),
+            [this](const PropertyList& properties) {
+                if (!live_face_)
+                    return false;
+                const auto action = LiveFaceLogic::MatchActionName(
+                    properties["action"].value<std::string>().c_str());
+                if (action == LiveFaceLogic::Action::None)
+                    return false;
+                live_face_->RequestAction(action);
+                return true;
+            });
+        mcp_server.AddTool(
+            "self.screen.reward_star",
+            "Light one reward star on the home screen. Optional color: 红橙黄绿蓝紫粉.",
+            PropertyList({Property("color", kPropertyTypeString, std::string(""))}),
+            [this](const PropertyList& properties) {
+                if (!live_face_)
+                    return false;
+                live_face_->RequestStar(LiveFaceLogic::MatchStarColor(
+                    properties["color"].value<std::string>().c_str()));
+                return true;
+            });
+        mcp_server.AddTool("self.screen.rainbow", "Show the home-screen rainbow reward.",
+                           PropertyList(), [this](const PropertyList& properties) {
+                               (void)properties;
+                               if (!live_face_)
+                                   return false;
+                               live_face_->RequestRainbow();
+                               return true;
+                           });
+        mcp_server.AddTool(
+            "self.toy.open",
+            "Open one toy-shelf game from the home screen. name is 泡泡, 滚球, 小木琴, 涂鸦, "
+            "音乐盒, 动物, 交通, 点点点, 拼图, 时钟, or 积木.",
+            PropertyList({Property("name", kPropertyTypeString)}),
+            [this](const PropertyList& properties) {
+                if (!toy_shelf_ || toy_shelf_->IsVisible() || toy_shelf_->AnyPlayVisible())
+                    return false;
+                const auto toy =
+                    LiveFaceLogic::MatchToy(properties["name"].value<std::string>().c_str());
+                if (toy == LiveFaceLogic::ToyId::None)
+                    return false;
+                toy_shelf_->RequestLaunch(toy);
+                return true;
+            });
+#endif
     }
 
 public:
@@ -467,6 +566,24 @@ public:
     }
 
     virtual Camera* GetCamera() override { return camera_; }
+
+    void OnSpokenText(const char* role, const char* text) override {
+#ifndef CONFIG_USE_EMOTE_MESSAGE_STYLE
+        if (role && text && std::strcmp(role, "user") == 0 && toy_shelf_ &&
+            !toy_shelf_->IsVisible() && !toy_shelf_->AnyPlayVisible()) {
+            const auto toy = LiveFaceLogic::MatchToy(text);
+            if (toy != LiveFaceLogic::ToyId::None) {
+                toy_shelf_->RequestLaunch(toy);
+                return;
+            }
+        }
+        if (live_face_)
+            live_face_->OnSpokenText(role, text);
+#else
+        (void)role;
+        (void)text;
+#endif
+    }
 };
 
 DECLARE_BOARD(LichuangDevBoard);

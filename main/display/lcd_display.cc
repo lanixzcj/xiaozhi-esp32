@@ -384,6 +384,37 @@ bool LcdDisplay::Lock(int timeout_ms) { return lvgl_port_lock(timeout_ms); }
 
 void LcdDisplay::Unlock() { lvgl_port_unlock(); }
 
+void LcdDisplay::SetStockFaceHidden(bool hidden) {
+    // Caller already holds the display lock, matching other LVGL mutations.
+    stock_face_hidden_ = hidden;
+    auto apply = [hidden](lv_obj_t* obj) {
+        if (!obj)
+            return;
+        if (hidden)
+            lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
+        else
+            lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
+    };
+    apply(emoji_box_);
+    // preview_image_ is independent and must stay visible while a photo is shown.
+    if (hidden) {
+        apply(emoji_image_);
+        apply(emoji_label_);
+        if (gif_controller_)
+            gif_controller_->Stop();
+    } else if (emoji_image_ && lv_image_get_src(emoji_image_) != nullptr) {
+        lv_obj_add_flag(emoji_label_, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(emoji_image_, LV_OBJ_FLAG_HIDDEN);
+    } else if (emoji_label_) {
+        lv_obj_add_flag(emoji_image_, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(emoji_label_, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+void LcdDisplay::SetPreviewCallback(std::function<void(bool)> callback) {
+    preview_callback_ = std::move(callback);
+}
+
 int LcdDisplay::GetTopBarBottom() const {
     int bottom = 0;
     for (auto bar : {top_bar_, status_bar_}) {
@@ -1101,12 +1132,15 @@ void LcdDisplay::SetPreviewImage(std::unique_ptr<LvglImage> image) {
 
     if (image == nullptr) {
         esp_timer_stop(preview_timer_);
-        lv_obj_remove_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
+        if (!stock_face_hidden_)
+            lv_obj_remove_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(preview_image_, LV_OBJ_FLAG_HIDDEN);
         preview_image_cached_.reset();
-        if (gif_controller_) {
+        if (gif_controller_ && !stock_face_hidden_) {
             gif_controller_->Start();
         }
+        if (preview_callback_)
+            preview_callback_(false);
         return;
     }
 
@@ -1124,6 +1158,8 @@ void LcdDisplay::SetPreviewImage(std::unique_ptr<LvglImage> image) {
     }
     lv_obj_add_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(preview_image_, LV_OBJ_FLAG_HIDDEN);
+    if (preview_callback_)
+        preview_callback_(true);
     esp_timer_stop(preview_timer_);
     ESP_ERROR_CHECK(esp_timer_start_once(preview_timer_, PREVIEW_IMAGE_DURATION_MS * 1000));
 }
@@ -1222,7 +1258,13 @@ void LcdDisplay::SetEmotion(const char* emotion) {
             lv_obj_set_style_text_font(emoji_label_, emotion_font, 0);
             lv_label_set_text(emoji_label_, utf8);
             lv_obj_add_flag(emoji_image_, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(emoji_label_, LV_OBJ_FLAG_HIDDEN);
+            if (stock_face_hidden_) {
+                lv_obj_add_flag(emoji_label_, LV_OBJ_FLAG_HIDDEN);
+                if (emoji_box_)
+                    lv_obj_add_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
+            } else {
+                lv_obj_remove_flag(emoji_label_, LV_OBJ_FLAG_HIDDEN);
+            }
         }
         return;
     }
@@ -1249,7 +1291,14 @@ void LcdDisplay::SetEmotion(const char* emotion) {
 
             // Show GIF, hide others
             lv_obj_add_flag(emoji_label_, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(emoji_image_, LV_OBJ_FLAG_HIDDEN);
+            if (stock_face_hidden_) {
+                lv_obj_add_flag(emoji_image_, LV_OBJ_FLAG_HIDDEN);
+                if (emoji_box_)
+                    lv_obj_add_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
+                gif_controller_->Stop();
+            } else {
+                lv_obj_remove_flag(emoji_image_, LV_OBJ_FLAG_HIDDEN);
+            }
         } else {
             ESP_LOGE(TAG, "Failed to load GIF for emotion: %s", emotion);
             gif_controller_.reset();
@@ -1257,7 +1306,13 @@ void LcdDisplay::SetEmotion(const char* emotion) {
     } else {
         lv_image_set_src(emoji_image_, image->image_dsc());
         lv_obj_add_flag(emoji_label_, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(emoji_image_, LV_OBJ_FLAG_HIDDEN);
+        if (stock_face_hidden_) {
+            lv_obj_add_flag(emoji_image_, LV_OBJ_FLAG_HIDDEN);
+            if (emoji_box_)
+                lv_obj_add_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_remove_flag(emoji_image_, LV_OBJ_FLAG_HIDDEN);
+        }
     }
 
 #if CONFIG_USE_WECHAT_MESSAGE_STYLE

@@ -45,8 +45,10 @@ public:
     bool IsLocalInteractionActive() const { return active; }
     void SetDotRoundHandler(std::function<void(uint32_t, const std::string&)>) {}
     bool SendDotRoundRequest(uint32_t) { return false; }
+    int state = 3;
+    int GetDeviceState() const { return state; }
     bool PlayLocalInteractionSound(std::string_view s) {
-        if (!active || audio.busy || s.empty())
+        if (audio.busy || s.empty())
             return false;
         ++sounds;
         last = s;

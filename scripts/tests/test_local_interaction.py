@@ -122,6 +122,7 @@ class LocalInteractionTests(unittest.TestCase):
                 }
                 void ResetDecoder() { ++resets; }
                 bool IsPlaybackIdle() { return idle; }
+                void SetHomeCueActive(bool) {}
                 bool PlayLocalInteractionSound(std::string_view) {
                     if (!local || !idle) return false;
                     idle = false; ++plays; return true;
@@ -338,6 +339,7 @@ class LocalInteractionTests(unittest.TestCase):
                 std::mutex audio_queue_mutex_;
                 std::condition_variable audio_queue_cv_;
                 std::atomic<bool> local_interaction_active_{false}, service_stopped_{false};
+                std::atomic<bool> home_cue_active_{false};
                 uint32_t playback_generation_ = 0;
                 bool playback_drained_notified_ = true, decode_in_flight_ = false;
                 bool output_in_flight_ = false;

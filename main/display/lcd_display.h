@@ -32,6 +32,8 @@ protected:
     esp_timer_handle_t preview_timer_ = nullptr;
     std::unique_ptr<LvglImage> preview_image_cached_ = nullptr;
     bool hide_subtitle_ = false;  // Control whether to hide chat messages/subtitles
+    bool stock_face_hidden_ = false;
+    std::function<void(bool)> preview_callback_;
 
     void InitializeLcdThemes();
     virtual bool Lock(int timeout_ms = 0) override;
@@ -51,6 +53,8 @@ public:
     virtual void SetPreviewImage(std::unique_ptr<LvglImage> image) override;
     virtual void SetupUI() override;
     virtual int GetTopBarBottom() const override;
+    virtual void SetStockFaceHidden(bool hidden) override;
+    virtual void SetPreviewCallback(std::function<void(bool)> callback) override;
     // Add theme switching function
     virtual void SetTheme(Theme* theme) override;
 

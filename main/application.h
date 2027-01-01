@@ -134,7 +134,9 @@ public:
     // IsLocalInteractionActive() stays true during this short asynchronous cleanup.
     void EndLocalInteraction();
     bool IsLocalInteractionActive() const { return local_interaction_active_.load(); }
-    // Whole Ogg, <=24 KiB / 1.2 seconds / 20 packets. Busy taps are dropped.
+    // Whole Ogg, <=24 KiB / 3 seconds. Busy taps are dropped.
+    // Mini-games call this during local interaction. The home face may also call
+    // it while chat is idle or listening; speaking TTS is left uninterrupted.
     bool PlayLocalInteractionSound(std::string_view sound);
 
     /**
