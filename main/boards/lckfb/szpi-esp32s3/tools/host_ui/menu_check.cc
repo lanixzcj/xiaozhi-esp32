@@ -3,6 +3,7 @@
 #include <string>
 
 #include "animal_touch_game.h"
+#include "block_stack_game.h"
 #include "bubble_game.h"
 #include "clock_tool.h"
 #include "dot_tap_game.h"
@@ -62,8 +63,9 @@ int main(int argc, char** argv) {
     MusicBoxGame music(&display);
     XylophoneGame xylo(&display);
     TiltBallGame ball(&display, nullptr);
+    BlockStackGame blocks(&display);
     ToyShelf shelf(&display, &animal, &transport, &dots, &puzzle, &clock, &bubbles, &paint, &music,
-                   &xylo, &ball);
+                   &xylo, &ball, &blocks);
     animal.Initialize();
     transport.Initialize();
     dots.Initialize();
@@ -74,6 +76,7 @@ int main(int argc, char** argv) {
     music.Initialize();
     xylo.Initialize();
     ball.Initialize();
+    blocks.Initialize();
     shelf.Initialize();
     Advance(100);
     auto layer = lv_layer_top();
@@ -147,6 +150,8 @@ int main(int argc, char** argv) {
     assert(shelf.page() == 2);
     tile0 = lv_obj_get_child(panel, 2);
     assert(std::string(lv_label_get_text(lv_obj_get_child(tile0, 1))) == "小木琴");
+    auto tile2 = lv_obj_get_child(panel, 4);
+    assert(std::string(lv_label_get_text(lv_obj_get_child(tile2, 1))) == "积木");
     snprintf(path, sizeof(path), "%s/shelf-page-2.ppm", out);
     Snapshot(path);
 

@@ -14,6 +14,7 @@ class GentlePlayTests(unittest.TestCase):
             "music_box_game.cc": "音乐盒",
             "xylophone_game.cc": "小木琴",
             "tilt_ball_game.cc": "滚球",
+            "block_stack_game.cc": "积木",
         }
         font = (BOARD / "animal_game_font.c").read_text()
         for name, label in games.items():
@@ -36,7 +37,7 @@ class GentlePlayTests(unittest.TestCase):
         self.assertIn("长按清空", paint)
         board = (BOARD / "lichuang_dev_board.cc").read_text()
         for pointer in ("bubble_game_", "paint_game_", "music_box_game_", "xylophone_game_",
-                        "tilt_ball_game_"):
+                        "tilt_ball_game_", "block_game_"):
             self.assertIn(f"{pointer}->RequestExit()", board)
             self.assertEqual(board.count(f"({pointer} && {pointer}->IsVisible())"), 5)
         layout = (BOARD / "home_entry_layout.h").read_text()

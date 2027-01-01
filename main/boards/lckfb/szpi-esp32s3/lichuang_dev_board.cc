@@ -1,5 +1,6 @@
 #include "animal_touch_game.h"
 #include "application.h"
+#include "block_stack_game.h"
 #include "bubble_game.h"
 #include "button.h"
 #include "clock_tool.h"
@@ -97,6 +98,7 @@ private:
     MusicBoxGame* music_box_game_ = nullptr;
     XylophoneGame* xylophone_game_ = nullptr;
     TiltBallGame* tilt_ball_game_ = nullptr;
+    BlockStackGame* block_game_ = nullptr;
     ToyShelf* toy_shelf_ = nullptr;
     LiveFace* live_face_ = nullptr;
 #endif
@@ -180,6 +182,10 @@ private:
                 tilt_ball_game_->RequestExit();
                 return;
             }
+            if (block_game_ && block_game_->IsVisible()) {
+                block_game_->RequestExit();
+                return;
+            }
             if (toy_shelf_ && toy_shelf_->IsVisible()) {
                 toy_shelf_->RequestExit();
                 return;
@@ -209,6 +215,7 @@ private:
                 (music_box_game_ && music_box_game_->IsVisible()) ||
                 (xylophone_game_ && xylophone_game_->IsVisible()) ||
                 (tilt_ball_game_ && tilt_ball_game_->IsVisible()) ||
+                (block_game_ && block_game_->IsVisible()) ||
                 (toy_shelf_ && toy_shelf_->IsVisible())) {
                 return;
             }
@@ -229,6 +236,7 @@ private:
                 (music_box_game_ && music_box_game_->IsVisible()) ||
                 (xylophone_game_ && xylophone_game_->IsVisible()) ||
                 (tilt_ball_game_ && tilt_ball_game_->IsVisible()) ||
+                (block_game_ && block_game_->IsVisible()) ||
                 (toy_shelf_ && toy_shelf_->IsVisible())) {
                 return;
             }
@@ -251,6 +259,7 @@ private:
                 (music_box_game_ && music_box_game_->IsVisible()) ||
                 (xylophone_game_ && xylophone_game_->IsVisible()) ||
                 (tilt_ball_game_ && tilt_ball_game_->IsVisible()) ||
+                (block_game_ && block_game_->IsVisible()) ||
                 (toy_shelf_ && toy_shelf_->IsVisible())) {
                 return;
             }
@@ -364,9 +373,11 @@ private:
                 music_box_game_ = new MusicBoxGame(display_);
                 xylophone_game_ = new XylophoneGame(display_);
                 tilt_ball_game_ = new TiltBallGame(display_, &imu_);
-                toy_shelf_ = new ToyShelf(display_, animal_game_, transport_game_, dot_game_,
-                                          puzzle_game_, clock_tool_, bubble_game_, paint_game_,
-                                          music_box_game_, xylophone_game_, tilt_ball_game_);
+                block_game_ = new BlockStackGame(display_);
+                toy_shelf_ =
+                    new ToyShelf(display_, animal_game_, transport_game_, dot_game_, puzzle_game_,
+                                 clock_tool_, bubble_game_, paint_game_, music_box_game_,
+                                 xylophone_game_, tilt_ball_game_, block_game_);
                 live_face_ = new LiveFace(display_, &imu_, [this]() {
                     return (toy_shelf_ && toy_shelf_->IsVisible()) ||
                            (animal_game_ && animal_game_->IsVisible()) ||
@@ -378,7 +389,8 @@ private:
                            (paint_game_ && paint_game_->IsVisible()) ||
                            (music_box_game_ && music_box_game_->IsVisible()) ||
                            (xylophone_game_ && xylophone_game_->IsVisible()) ||
-                           (tilt_ball_game_ && tilt_ball_game_->IsVisible());
+                           (tilt_ball_game_ && tilt_ball_game_->IsVisible()) ||
+                           (block_game_ && block_game_->IsVisible());
                 });
                 // Run after Application has initialized display, audio and callbacks.
                 Application::GetInstance().Schedule([this]() {
@@ -392,6 +404,7 @@ private:
                     music_box_game_->Initialize();
                     xylophone_game_->Initialize();
                     tilt_ball_game_->Initialize();
+                    block_game_->Initialize();
                     toy_shelf_->Initialize();
                     live_face_->Initialize();
                 });
@@ -477,22 +490,14 @@ private:
             });
         mcp_server.AddTool(
             "self.screen.play_action",
-            "Play a short home-screen action. action must be clap, hands_up, nod, or spin. "
-            "Use for 拍拍手, 举高高, 点点头, or 转圈圈.",
+            "Play a short home-screen action. action may be clap, hands_up, nod, spin, "
+            "wave_hello, wave_bye, laugh, surprise, pout, yawn, kiss, shy, eat, dance, or hiccup.",
             PropertyList({Property("action", kPropertyTypeString)}),
             [this](const PropertyList& properties) {
                 if (!live_face_)
                     return false;
-                const auto name = properties["action"].value<std::string>();
-                LiveFaceLogic::Action action = LiveFaceLogic::Action::None;
-                if (name == "clap" || name == "拍拍手" || name == "鼓掌")
-                    action = LiveFaceLogic::Action::Clap;
-                else if (name == "hands_up" || name == "举高高")
-                    action = LiveFaceLogic::Action::HandsUp;
-                else if (name == "nod" || name == "点点头")
-                    action = LiveFaceLogic::Action::Nod;
-                else if (name == "spin" || name == "转圈圈")
-                    action = LiveFaceLogic::Action::Spin;
+                const auto action = LiveFaceLogic::MatchActionName(
+                    properties["action"].value<std::string>().c_str());
                 if (action == LiveFaceLogic::Action::None)
                     return false;
                 live_face_->RequestAction(action);
@@ -520,7 +525,7 @@ private:
         mcp_server.AddTool(
             "self.toy.open",
             "Open one toy-shelf game from the home screen. name is 泡泡, 滚球, 小木琴, 涂鸦, "
-            "音乐盒, 动物, 交通, 点点点, 拼图, or 时钟.",
+            "音乐盒, 动物, 交通, 点点点, 拼图, 时钟, or 积木.",
             PropertyList({Property("name", kPropertyTypeString)}),
             [this](const PropertyList& properties) {
                 if (!toy_shelf_ || toy_shelf_->IsVisible() || toy_shelf_->AnyPlayVisible())

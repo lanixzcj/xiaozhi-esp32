@@ -36,6 +36,7 @@ public:
     void DebugShowIdle();
     void DebugActionFrame(LiveFaceLogic::Action action, uint32_t elapsed_ms);
     void DebugStarsRainbow();
+    void DebugTalk(bool speaking, bool listening);
     int face_center_y() const { return face_cy_; }
 
 private:
@@ -70,6 +71,8 @@ private:
     lv_obj_t* reward_star_[5] = {};
     lv_obj_t* rainbow_ = nullptr;
     lv_obj_t* action_hand_[2] = {};
+    lv_obj_t* cheek_[2] = {};
+    lv_obj_t* brow_[2] = {};
 
     Sprite head_sprite_;
     Sprite eye_idle_;
@@ -78,6 +81,7 @@ private:
     Sprite eye_happy_[2];
     Sprite eye_sneeze_[2];
     Sprite eye_swirl_;
+    Sprite eye_sleepy_;
     Sprite blush_soft_;
     Sprite blush_bright_;
     Sprite nose_sprite_;
@@ -87,6 +91,13 @@ private:
     Sprite mouth_sneeze_;
     Sprite mouth_wavy_;
     Sprite mouth_hide_;
+    Sprite mouth_o_;
+    Sprite mouth_pout_;
+    Sprite mouth_yawn_;
+    Sprite mouth_kiss_;
+    Sprite mouth_talk_;
+    Sprite cheek_puff_;
+    Sprite brow_sprite_;
     Sprite paw_sprite_[2];
     Sprite star_sprite_;
     Sprite heart_sprite_;
@@ -100,7 +111,9 @@ private:
     Mood mood_ = Mood::Idle;
     uint32_t mood_until_ = 0;
     uint32_t next_blink_ms_ = 0;
+    uint32_t next_surprise_ms_ = 0;
     uint32_t last_touch_ms_ = 0;
+    uint32_t last_action_ms_ = 0;
     uint32_t last_ms_ = 0;
     int look_x_ = 0;
     int look_y_ = 0;
@@ -118,8 +131,14 @@ private:
     uint32_t action_started_ = 0;
     int action_dx_ = 0;
     int action_dy_ = 0;
+    int listen_dx_ = 0;
+    int talk_open_ = 0;
+    int drawn_listen_dx_ = 99;
+    int drawn_talk_open_ = 99;
     LiveFaceLogic::StarReward stars_;
     bool role_is_user_ = false;
+    bool debug_speaking_ = false;
+    bool debug_listening_ = false;
 
     bool HomeBusy() const;
     void SetHomeVisible(bool visible);

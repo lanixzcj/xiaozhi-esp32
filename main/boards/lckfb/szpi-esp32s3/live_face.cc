@@ -12,6 +12,13 @@
 
 #ifndef LIVE_FACE_HOST
 #include "device_state.h"
+#else
+enum {
+    kDeviceStateIdle = 3,
+    kDeviceStateListening = 5,
+    kDeviceStateSpeaking = 6,
+    kDeviceStateNotifying = 7
+};
 #endif
 
 namespace {
@@ -203,6 +210,29 @@ void LiveFace::BuildSprites() {
     StrokeCurve(mouth_wavy_.pixels, 28, 12, 15, 7, 21, 11, 26, 5, 1.6f, kInk);
     prep(mouth_hide_, 24, 12);
     StrokeCurve(mouth_hide_.pixels, 24, 12, 4, 4, 12, 10, 20, 5, 1.6f, kInk);
+    prep(mouth_o_, 18, 18);
+    FillEllipse(mouth_o_.pixels, 18, 18, 9, 9, 7.2f, 7.4f, kInk);
+    FillEllipse(mouth_o_.pixels, 18, 18, 9, 9, 3.6f, 3.8f, 0x6A3A28);
+    prep(mouth_pout_, 26, 14);
+    StrokeCurve(mouth_pout_.pixels, 26, 14, 4, 10, 13, 3, 22, 10, 1.8f, kInk);
+    prep(mouth_yawn_, 28, 26);
+    FillEllipse(mouth_yawn_.pixels, 28, 26, 14, 14, 10, 11, kInk);
+    FillEllipse(mouth_yawn_.pixels, 28, 26, 14, 17, 5.5f, 5.0f, kTongue);
+    prep(mouth_kiss_, 24, 18);
+    FillEllipse(mouth_kiss_.pixels, 24, 18, 12, 9, 8.0f, 6.6f, kInk);
+    FillEllipse(mouth_kiss_.pixels, 24, 18, 12, 9, 4.2f, 3.2f, kTongue);
+    FillEllipse(mouth_kiss_.pixels, 24, 18, 12, 6, 3.0f, 1.6f, 0xFFB0BC);
+    prep(mouth_talk_, 26, 16);
+    FillEllipse(mouth_talk_.pixels, 26, 16, 13, 8, 9.0f, 6.2f, kInk);
+    FillEllipse(mouth_talk_.pixels, 26, 16, 13, 10, 5.0f, 3.2f, kTongue);
+    prep(eye_sleepy_, 26, 14);
+    StrokeCurve(eye_sleepy_.pixels, 26, 14, 3, 6, 13, 10, 23, 6, 1.8f, kInk);
+    prep(cheek_puff_, 30, 24);
+    FillEllipse(cheek_puff_.pixels, 30, 24, 15, 12, 13.5f, 10.5f, kRim);
+    FillEllipse(cheek_puff_.pixels, 30, 24, 15, 12, 12.0f, 9.2f, kBlush);
+    FillEllipse(cheek_puff_.pixels, 30, 24, 12, 9, 5.0f, 3.6f, 0xFFC0C8);
+    prep(brow_sprite_, 18, 8);
+    StrokeCurve(brow_sprite_.pixels, 18, 8, 2, 6, 9, 2, 16, 5, 1.5f, kInk);
 
     for (int i = 0; i < 2; ++i) {
         prep(paw_sprite_[i], 52, 56);
@@ -302,12 +332,17 @@ void LiveFace::Initialize() {
     rainbow_ = MakeImage(root_);
     action_hand_[0] = MakeImage(root_);
     action_hand_[1] = MakeImage(root_);
+    cheek_[0] = MakeImage(root_);
+    cheek_[1] = MakeImage(root_);
+    brow_[0] = MakeImage(root_);
+    brow_[1] = MakeImage(root_);
     for (int i = 0; i < 5; ++i)
         reward_star_[i] = MakeImage(root_);
 
     ready_ = true;
     last_ms_ = lv_tick_get();
     next_blink_ms_ = last_ms_ + 2800;
+    next_surprise_ms_ = last_ms_ + 42000;
     SetHomeVisible(true);
     RaiseToyButton();
     Paint();
@@ -409,7 +444,8 @@ void LiveFace::Paint() {
     const int look_x = look_x_ + lean_x_;
     const int look_y = look_y_ + lean_y_;
     if (!paint_dirty_ && mood_ == drawn_mood_ && look_x == drawn_look_x_ &&
-        look_y == drawn_look_y_ && lean_x_ == drawn_lean_x_ && lean_y_ == drawn_lean_y_)
+        look_y == drawn_look_y_ && lean_x_ == drawn_lean_x_ && lean_y_ == drawn_lean_y_ &&
+        listen_dx_ == drawn_listen_dx_ && talk_open_ == drawn_talk_open_)
         return;
     paint_dirty_ = false;
     drawn_mood_ = mood_;
@@ -417,8 +453,10 @@ void LiveFace::Paint() {
     drawn_look_y_ = look_y;
     drawn_lean_x_ = lean_x_;
     drawn_lean_y_ = lean_y_;
+    drawn_listen_dx_ = listen_dx_;
+    drawn_talk_open_ = talk_open_;
 
-    Place(root_, LiveFaceLogic::kHeadCx - kRootW / 2 + lean_x_ + action_dx_,
+    Place(root_, LiveFaceLogic::kHeadCx - kRootW / 2 + lean_x_ + action_dx_ + listen_dx_,
           face_cy_ - 84 + lean_y_ + action_dy_);
 
     const bool hide = mood_ == Mood::Hide;
@@ -513,6 +551,11 @@ void LiveFace::Paint() {
     const bool acting = action_ != LiveFaceLogic::Action::None;
     const bool clap = action_ == LiveFaceLogic::Action::Clap;
     const bool hands_up = action_ == LiveFaceLogic::Action::HandsUp;
+    const bool wave =
+        action_ == LiveFaceLogic::Action::WaveHello || action_ == LiveFaceLogic::Action::WaveBye;
+    const bool shy = action_ == LiveFaceLogic::Action::Shy;
+    const bool eat = action_ == LiveFaceLogic::Action::Eat;
+    const uint32_t elapsed = acting ? (lv_tick_get() - action_started_) : 0;
     for (int i = 0; i < 2; ++i) {
         SetSprite(action_hand_[i], paw_sprite_[i]);
         if (clap) {
@@ -520,10 +563,21 @@ void LiveFace::Paint() {
             Place(action_hand_[i], i == 0 ? 28 + gap : 88 - gap, 78);
         } else if (hands_up) {
             Place(action_hand_[i], i == 0 ? 22 : 94, 18);
+        } else if (wave && i == 1) {
+            const int wave_y = ((elapsed / 160) % 2 == 0) ? 28 : 44;
+            Place(action_hand_[i], 118, wave_y);
+        } else if (shy) {
+            Place(action_hand_[i], i == 0 ? 28 : 88, 78);
         }
-        Show(action_hand_[i], clap || hands_up);
-        if (clap || hands_up)
+        Show(action_hand_[i], clap || hands_up || shy || (wave && i == 1));
+        if (clap || hands_up || wave)
             Show(eye_[i], true);
+        SetSprite(cheek_[i], cheek_puff_);
+        Place(cheek_[i], i == 0 ? 14 : 124, 92);
+        Show(cheek_[i], eat && !hide);
+        SetSprite(brow_[i], brow_sprite_);
+        Place(brow_[i], i == 0 ? 48 : 102, 62);
+        Show(brow_[i], action_ == LiveFaceLogic::Action::Pout && !hide);
     }
     if (acting && action_ == LiveFaceLogic::Action::Nod) {
         SetSprite(eye_[0], eye_happy_[0]);
@@ -534,6 +588,78 @@ void LiveFace::Paint() {
     if (acting && action_ == LiveFaceLogic::Action::Spin) {
         SetSprite(eye_[0], eye_big_);
         SetSprite(eye_[1], eye_big_);
+    }
+    if (acting && !hide) {
+        if (action_ == LiveFaceLogic::Action::Laugh || action_ == LiveFaceLogic::Action::Dance ||
+            wave) {
+            SetSprite(eye_[0], eye_happy_[0]);
+            SetSprite(eye_[1], eye_happy_[1]);
+            Place(eye_[0], 48, 74);
+            Place(eye_[1], 92, 74);
+        } else if (action_ == LiveFaceLogic::Action::Surprise) {
+            SetSprite(eye_[0], eye_big_);
+            SetSprite(eye_[1], eye_big_);
+            Place(eye_[0], 46, 64);
+            Place(eye_[1], 90, 64);
+        } else if (action_ == LiveFaceLogic::Action::Yawn ||
+                   action_ == LiveFaceLogic::Action::Pout) {
+            SetSprite(eye_[0], eye_sleepy_);
+            SetSprite(eye_[1], eye_sleepy_);
+            Place(eye_[0], 50, 76);
+            Place(eye_[1], 92, 76);
+        } else if (action_ == LiveFaceLogic::Action::Kiss) {
+            SetSprite(eye_[0], eye_happy_[0]);
+            SetSprite(eye_[1], eye_happy_[1]);
+            Place(eye_[0], 48, 74);
+            Place(eye_[1], 92, 74);
+        } else if (shy) {
+            SetSprite(eye_[0], eye_idle_);
+            SetSprite(eye_[1], eye_idle_);
+            Place(eye_[0], 46, 74);
+            Place(eye_[1], 88, 74);
+            Show(eye_[0], true);
+            Show(eye_[1], true);
+        } else if (action_ == LiveFaceLogic::Action::Hiccup) {
+            SetSprite(eye_[0], eye_big_);
+            SetSprite(eye_[1], eye_big_);
+            Place(eye_[0], 48, 68);
+            Place(eye_[1], 90, 68);
+        }
+        if (action_ == LiveFaceLogic::Action::Laugh) {
+            SetSprite(mouth_, mouth_open_);
+            Place(mouth_, 69, 106);
+        } else if (action_ == LiveFaceLogic::Action::Surprise ||
+                   action_ == LiveFaceLogic::Action::Hiccup) {
+            SetSprite(mouth_, mouth_o_);
+            Place(mouth_, 75, 108);
+        } else if (action_ == LiveFaceLogic::Action::Pout) {
+            SetSprite(mouth_, mouth_pout_);
+            Place(mouth_, 71, 114);
+        } else if (action_ == LiveFaceLogic::Action::Yawn) {
+            SetSprite(mouth_, mouth_yawn_);
+            Place(mouth_, 70, 104);
+        } else if (action_ == LiveFaceLogic::Action::Kiss) {
+            SetSprite(mouth_, mouth_kiss_);
+            Place(mouth_, 72, 108);
+        } else if (eat) {
+            SetSprite(mouth_, ((elapsed / 180) % 2 == 0) ? mouth_kiss_ : mouth_smile_);
+            Place(mouth_, 72, 110);
+        } else if (wave || action_ == LiveFaceLogic::Action::Dance || shy) {
+            SetSprite(mouth_, mouth_happy_);
+            Place(mouth_, 68, 110);
+        }
+        if (shy || action_ == LiveFaceLogic::Action::Kiss) {
+            SetSprite(blush_[0], blush_bright_);
+            SetSprite(blush_[1], blush_bright_);
+        }
+        if (action_ == LiveFaceLogic::Action::Kiss) {
+            SetSprite(heart_, heart_sprite_);
+            Place(heart_, 124, 78 - int((elapsed / 180) % 3) * 6);
+            Show(heart_, true);
+        }
+    } else if (!hide && talk_open_ != 0 && mood_ == Mood::Idle) {
+        SetSprite(mouth_, talk_open_ > 0 ? mouth_talk_ : mouth_smile_);
+        Place(mouth_, talk_open_ > 0 ? 71 : 70, talk_open_ > 0 ? 108 : 110);
     }
 
     ApplyRewardSprites();
@@ -648,6 +774,8 @@ void LiveFace::HandleSpeech(const char* text, uint32_t now) {
     }
     const auto action = LiveFaceLogic::MatchAction(text);
     if (action != LiveFaceLogic::Action::None) {
+        if (last_action_ms_ != 0 && uint32_t(now - last_action_ms_) < 1600)
+            return;
         StartAction(action, now);
         return;
     }
@@ -691,6 +819,36 @@ void LiveFace::Tick(uint32_t now) {
         StartMood(Mood::Blink, now, LiveFaceLogic::kBlinkHoldMs);
         next_blink_ms_ = now + 3200;
     }
+    if (peek_.state() == LiveFaceLogic::PeekState::Idle && mood_ == Mood::Idle &&
+        action_ == LiveFaceLogic::Action::None && now >= next_surprise_ms_) {
+        if (((now / 1000) % 2) == 0) {
+            StartMood(Mood::Nose, now, 700);
+        } else {
+            StartAction(LiveFaceLogic::Action::Hiccup, now);
+        }
+        next_surprise_ms_ = now + 48000;
+    }
+
+    int talk = 0;
+    int listen = 0;
+#ifdef LIVE_FACE_HOST
+    const bool speaking = debug_speaking_;
+    const bool listening = debug_listening_;
+#else
+    const int state = Application::GetInstance().GetDeviceState();
+    const bool speaking = state == kDeviceStateSpeaking;
+    const bool listening = state == kDeviceStateListening;
+#endif
+    if (speaking && action_ == LiveFaceLogic::Action::None && mood_ == Mood::Idle)
+        talk = ((now / 160) % 2 == 0) ? 1 : -1;
+    if (listening && action_ == LiveFaceLogic::Action::None)
+        listen = 8;
+    if (talk != talk_open_ || listen != listen_dx_) {
+        talk_open_ = talk;
+        listen_dx_ = listen;
+        paint_dirty_ = true;
+    }
+
     StepAction(now);
     if (stars_.Tick(now))
         paint_dirty_ = true;
@@ -800,26 +958,43 @@ void LiveFace::StartAction(LiveFaceLogic::Action action, uint32_t now) {
         return;
     action_ = action;
     action_started_ = now;
+    last_action_ms_ = now;
     action_dx_ = 0;
     action_dy_ = 0;
     paint_dirty_ = true;
     Paint();
     using Cue = live_face_sounds::Cue;
+    Cue cue = Cue::Nod;
     if (action == LiveFaceLogic::Action::Clap)
-        PlayCue(static_cast<int>(Cue::Clap));
+        cue = Cue::Clap;
     else if (action == LiveFaceLogic::Action::HandsUp)
-        PlayCue(static_cast<int>(Cue::HandsUp));
+        cue = Cue::HandsUp;
     else if (action == LiveFaceLogic::Action::Nod)
-        PlayCue(static_cast<int>(Cue::Nod));
+        cue = Cue::Nod;
+    else if (action == LiveFaceLogic::Action::Spin)
+        cue = Cue::Spin;
+    else if (action == LiveFaceLogic::Action::WaveHello || action == LiveFaceLogic::Action::WaveBye)
+        cue = Cue::Wave;
+    else if (action == LiveFaceLogic::Action::Kiss)
+        cue = Cue::Kiss;
+    else if (action == LiveFaceLogic::Action::Yawn)
+        cue = Cue::Yawn;
+    else if (action == LiveFaceLogic::Action::Dance)
+        cue = Cue::Dance;
+    else if (action == LiveFaceLogic::Action::Hiccup)
+        cue = Cue::Hiccup;
+    else if (action == LiveFaceLogic::Action::Laugh)
+        cue = Cue::Laugh;
     else
-        PlayCue(static_cast<int>(Cue::Spin));
+        cue = Cue::Giggle;
+    PlayCue(static_cast<int>(cue));
 }
 
 void LiveFace::StepAction(uint32_t now) {
     if (action_ == LiveFaceLogic::Action::None)
         return;
     const uint32_t elapsed = now - action_started_;
-    if (elapsed >= 2800) {
+    if (elapsed >= LiveFaceLogic::ActionHoldMs(action_)) {
         action_ = LiveFaceLogic::Action::None;
         action_dx_ = 0;
         action_dy_ = 0;
@@ -838,10 +1013,20 @@ void LiveFace::StepAction(uint32_t now) {
         constexpr int kDy[8] = {-8, -6, 0, 6, 8, 6, 0, -6};
         dx = kDx[step];
         dy = kDy[step];
-    } else if (action_ == LiveFaceLogic::Action::Clap) {
-        dy = 0;
+    } else if (action_ == LiveFaceLogic::Action::Dance) {
+        dx = (elapsed / 220) % 2 == 0 ? -7 : 7;
+    } else if (action_ == LiveFaceLogic::Action::Laugh) {
+        dy = (elapsed / 160) % 2 == 0 ? -3 : 1;
+    } else if (action_ == LiveFaceLogic::Action::Hiccup) {
+        dy = (elapsed / 140) % 2 == 0 ? -4 : 0;
+    } else if (action_ == LiveFaceLogic::Action::Yawn) {
+        dy = 2;
     }
-    if (dx != action_dx_ || dy != action_dy_ || action_ == LiveFaceLogic::Action::Clap) {
+    const bool lively =
+        action_ == LiveFaceLogic::Action::Clap || action_ == LiveFaceLogic::Action::WaveHello ||
+        action_ == LiveFaceLogic::Action::WaveBye || action_ == LiveFaceLogic::Action::Eat ||
+        action_ == LiveFaceLogic::Action::Kiss;
+    if (dx != action_dx_ || dy != action_dy_ || lively) {
         action_dx_ = dx;
         action_dy_ = dy;
         paint_dirty_ = true;
@@ -900,10 +1085,21 @@ void LiveFace::DebugShowIdle() {
     stars_.Reset();
     action_ = LiveFaceLogic::Action::None;
     action_dx_ = action_dy_ = 0;
+    listen_dx_ = 0;
+    talk_open_ = 0;
+    debug_speaking_ = false;
+    debug_listening_ = false;
     mood_ = Mood::Idle;
     look_x_ = look_y_ = lean_x_ = lean_y_ = 0;
     paint_dirty_ = true;
     Paint();
+}
+
+void LiveFace::DebugTalk(bool speaking, bool listening) {
+    DebugShowIdle();
+    debug_speaking_ = speaking;
+    debug_listening_ = listening;
+    Tick(lv_tick_get());
 }
 
 void LiveFace::DebugActionFrame(LiveFaceLogic::Action action, uint32_t elapsed_ms) {

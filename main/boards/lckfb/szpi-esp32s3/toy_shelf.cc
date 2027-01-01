@@ -3,6 +3,7 @@
 #ifndef CONFIG_USE_EMOTE_MESSAGE_STYLE
 #include "animal_touch_game.h"
 #include "application.h"
+#include "block_stack_game.h"
 #include "bubble_game.h"
 #include "clock_tool.h"
 #include "dot_tap_game.h"
@@ -18,10 +19,11 @@ LV_FONT_DECLARE(animal_game_font);
 namespace {
 constexpr uint32_t kPaper = 0xFFF8EA;
 constexpr uint32_t kInk = 0x41382F;
-constexpr const char* kName[ToyShelf::kItems] = {"动物", "交通", "点点点", "拼图",   "时钟",
-                                                 "泡泡", "涂鸦", "音乐盒", "小木琴", "滚球"};
-constexpr uint32_t kColor[ToyShelf::kItems] = {0xF6D7A8, 0xF0C48A, 0xF5C400, 0xC9B6F2, 0xE2DFC4,
-                                               0xA9D8F5, 0xF7B6D2, 0xF7D36B, 0xB7E3C0, 0x8FCBE8};
+constexpr const char* kName[ToyShelf::kItems] = {"动物", "交通",   "点点点", "拼图", "时钟", "泡泡",
+                                                 "涂鸦", "音乐盒", "小木琴", "滚球", "积木"};
+constexpr uint32_t kColor[ToyShelf::kItems] = {0xF6D7A8, 0xF0C48A, 0xF5C400, 0xC9B6F2,
+                                               0xE2DFC4, 0xA9D8F5, 0xF7B6D2, 0xF7D36B,
+                                               0xB7E3C0, 0x8FCBE8, 0xF0C48A};
 
 lv_obj_t* Box(lv_obj_t* parent, int x, int y, int w, int h, uint32_t color) {
     auto obj = lv_obj_create(parent);
@@ -59,7 +61,7 @@ lv_obj_t* Dot(lv_obj_t* parent, int x, int y, int size, uint32_t color) {
 ToyShelf::ToyShelf(Display* display, AnimalTouchGame* animal, TransportTouchGame* transport,
                    DotTapGame* dots, PhotoPuzzleGame* puzzle, ClockTool* clock, BubbleGame* bubbles,
                    PaintGame* paint, MusicBoxGame* music, XylophoneGame* xylophone,
-                   TiltBallGame* ball)
+                   TiltBallGame* ball, BlockStackGame* blocks)
     : display_(display),
       animal_(animal),
       transport_(transport),
@@ -70,7 +72,8 @@ ToyShelf::ToyShelf(Display* display, AnimalTouchGame* animal, TransportTouchGame
       paint_(paint),
       music_(music),
       xylophone_(xylophone),
-      ball_(ball) {}
+      ball_(ball),
+      blocks_(blocks) {}
 
 void ToyShelf::Initialize() {
     if (entry_ || !display_ || !display_->IsSetupUICalled())
@@ -178,8 +181,12 @@ void ToyShelf::DrawIcon(int slot, int item) {
         Box(icon, 16, 14, 6, 24, 0xF5C400);
         Box(icon, 24, 18, 6, 20, 0x2E7BD6);
         Box(icon, 32, 22, 6, 16, 0x3FAE5A);
-    } else {
+    } else if (item == 9) {
         Dot(icon, 10, 10, 28, 0x2E7BD6);
+    } else {
+        Box(icon, 8, 28, 32, 10, 0xF08A6A);
+        Box(icon, 14, 16, 20, 10, 0x6CB4E8);
+        Box(icon, 18, 6, 12, 10, 0xF0C84A);
     }
 }
 
@@ -204,7 +211,8 @@ bool ToyShelf::AnyPlayVisible() const {
            (dots_ && dots_->IsVisible()) || (puzzle_ && puzzle_->IsVisible()) ||
            (clock_ && clock_->IsVisible()) || (bubbles_ && bubbles_->IsVisible()) ||
            (paint_ && paint_->IsVisible()) || (music_ && music_->IsVisible()) ||
-           (xylophone_ && xylophone_->IsVisible()) || (ball_ && ball_->IsVisible());
+           (xylophone_ && xylophone_->IsVisible()) || (ball_ && ball_->IsVisible()) ||
+           (blocks_ && blocks_->IsVisible());
 }
 
 void ToyShelf::OpenShelf() {
@@ -272,16 +280,18 @@ void ToyShelf::RequestLaunch(LiveFaceToy toy) {
             case LiveFaceToy::Ball:
                 slot = 9;
                 break;
+            case LiveFaceToy::Blocks:
+                slot = 10;
+                break;
             case LiveFaceToy::None:
                 break;
         }
         if (slot >= 0)
-            Launch(slot);
+            LaunchItem(slot);
     });
 }
 
-void ToyShelf::Launch(int slot) {
-    const int item = page_ * kPerPage + slot;
+void ToyShelf::LaunchItem(int item) {
     if (item < 0 || item >= kItems || AnyPlayVisible())
         return;
     DisplayLockGuard lock(display_);
@@ -331,8 +341,14 @@ void ToyShelf::Launch(int slot) {
             if (ball_)
                 ball_->RequestEnter();
             break;
+        case 10:
+            if (blocks_)
+                blocks_->RequestEnter();
+            break;
     }
 }
+
+void ToyShelf::Launch(int slot) { LaunchItem(page_ * kPerPage + slot); }
 
 void ToyShelf::Poll() {
     HideRegisteredHomeEntries();

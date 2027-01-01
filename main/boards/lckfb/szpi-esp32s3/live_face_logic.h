@@ -80,7 +80,24 @@ inline int FaceCenterY(int top_bar_bottom) {
     return (top_bar_bottom + kSubtitleTop) / 2;
 }
 
-enum class Action { None, Clap, HandsUp, Nod, Spin };
+enum class Action {
+    None,
+    Clap,
+    HandsUp,
+    Nod,
+    Spin,
+    WaveHello,
+    WaveBye,
+    Laugh,
+    Surprise,
+    Pout,
+    Yawn,
+    Kiss,
+    Shy,
+    Eat,
+    Dance,
+    Hiccup
+};
 enum class ToyId {
     None,
     Animal,
@@ -92,7 +109,8 @@ enum class ToyId {
     Paint,
     Music,
     Xylo,
-    Ball
+    Ball,
+    Blocks
 };
 
 inline Action MatchAction(const char* text) {
@@ -106,7 +124,77 @@ inline Action MatchAction(const char* text) {
         return Action::Nod;
     if (Contains(text, "转圈圈"))
         return Action::Spin;
+    if (Contains(text, "你好"))
+        return Action::WaveHello;
+    if (Contains(text, "拜拜") || Contains(text, "再见"))
+        return Action::WaveBye;
+    if (Contains(text, "哈哈") || Contains(text, "大笑") || Contains(text, "笑一个"))
+        return Action::Laugh;
+    if (Contains(text, "吃惊") || Contains(text, "吓一跳"))
+        return Action::Surprise;
+    if (Contains(text, "嘟嘴") || Contains(text, "不高兴") || Contains(text, "委屈"))
+        return Action::Pout;
+    if (Contains(text, "打哈欠") || Contains(text, "好困") || Contains(text, "困了"))
+        return Action::Yawn;
+    if (Contains(text, "亲亲") || Contains(text, "飞吻") || Contains(text, "么么"))
+        return Action::Kiss;
+    if (Contains(text, "害羞"))
+        return Action::Shy;
+    if (Contains(text, "吃饭") || Contains(text, "吃东西") || Contains(text, "嚼嚼") ||
+        Contains(text, "真好吃"))
+        return Action::Eat;
+    if (Contains(text, "跳舞"))
+        return Action::Dance;
+    if (Contains(text, "打喷嚏") || Contains(text, "打嗝"))
+        return Action::Hiccup;
     return Action::None;
+}
+
+inline Action MatchActionName(const char* name) {
+    if (!name || !name[0])
+        return Action::None;
+    if (Contains(name, "clap") || Contains(name, "拍拍手") || Contains(name, "鼓掌"))
+        return Action::Clap;
+    if (Contains(name, "hands_up") || Contains(name, "举高高"))
+        return Action::HandsUp;
+    if (Contains(name, "nod") || Contains(name, "点点头"))
+        return Action::Nod;
+    if (Contains(name, "spin") || Contains(name, "转圈圈"))
+        return Action::Spin;
+    if (Contains(name, "wave_hello") || Contains(name, "hello") || Contains(name, "你好"))
+        return Action::WaveHello;
+    if (Contains(name, "wave_bye") || Contains(name, "bye") || Contains(name, "拜拜") ||
+        Contains(name, "再见"))
+        return Action::WaveBye;
+    if (Contains(name, "laugh") || Contains(name, "大笑") || Contains(name, "哈哈"))
+        return Action::Laugh;
+    if (Contains(name, "surprise") || Contains(name, "吃惊"))
+        return Action::Surprise;
+    if (Contains(name, "pout") || Contains(name, "嘟嘴"))
+        return Action::Pout;
+    if (Contains(name, "yawn") || Contains(name, "哈欠") || Contains(name, "好困"))
+        return Action::Yawn;
+    if (Contains(name, "kiss") || Contains(name, "亲亲") || Contains(name, "飞吻"))
+        return Action::Kiss;
+    if (Contains(name, "shy") || Contains(name, "害羞"))
+        return Action::Shy;
+    if (Contains(name, "eat") || Contains(name, "吃饭") || Contains(name, "嚼嚼"))
+        return Action::Eat;
+    if (Contains(name, "dance") || Contains(name, "跳舞"))
+        return Action::Dance;
+    if (Contains(name, "hiccup") || Contains(name, "打嗝") || Contains(name, "打喷嚏"))
+        return Action::Hiccup;
+    return Action::None;
+}
+
+inline uint32_t ActionHoldMs(Action action) {
+    if (action == Action::Dance)
+        return 3200;
+    if (action == Action::Yawn || action == Action::Eat)
+        return 2600;
+    if (action == Action::WaveHello || action == Action::WaveBye)
+        return 2400;
+    return 2200;
 }
 
 inline ToyId MatchToy(const char* text) {
@@ -132,6 +220,8 @@ inline ToyId MatchToy(const char* text) {
         return ToyId::Puzzle;
     if (Contains(text, "看时钟") || Contains(text, "小时钟"))
         return ToyId::Clock;
+    if (Contains(text, "搭积木") || Contains(text, "玩积木") || Contains(text, "积木"))
+        return ToyId::Blocks;
     return ToyId::None;
 }
 
