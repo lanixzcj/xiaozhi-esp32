@@ -33,8 +33,8 @@ int main(int argc, char** argv) {
         output_dir = argv[1];
     assert(BlockStackLogic::NearTower(160));
     assert(!BlockStackLogic::NearTower(20));
-    assert(BlockStackLogic::ClampOffset(40) == 14);
-    assert(BlockStackLogic::WobbleAt(0, 10) == 6);
+    assert(BlockStackLogic::ClampOffset(40) == 18);
+    assert(BlockStackLogic::WobbleAt(0, 10) == 12);
     assert(BlockStackLogic::WobbleAt(600, 10) == 0);
 
     lv_init();

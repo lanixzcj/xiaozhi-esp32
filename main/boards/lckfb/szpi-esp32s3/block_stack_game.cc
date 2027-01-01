@@ -17,9 +17,9 @@ constexpr uint32_t kPaper = 0xFFF8EA;
 constexpr uint32_t kInk = 0x41382F;
 constexpr uint32_t kColor[BlockStackGame::kBlocks] = {0xF08A6A, 0x6CB4E8, 0xF0C84A, 0x7DCAA0,
                                                       0xC9A0E8};
-constexpr int kW[BlockStackGame::kBlocks] = {78, 46, 58, 70, 88};
-constexpr int kH[BlockStackGame::kBlocks] = {30, 42, 40, 40, 28};
-constexpr int kGroundY = 176;
+constexpr int kW[BlockStackGame::kBlocks] = {104, 62, 78, 90, 112};
+constexpr int kH[BlockStackGame::kBlocks] = {40, 50, 46, 46, 36};
+constexpr int kGroundY = 188;
 
 uint16_t Rgb565(uint32_t hex) {
     const uint8_t r = (hex >> 16) & 0xFF;
@@ -145,13 +145,14 @@ void BlockStackGame::Initialize() {
     UpdateEntryPosition();
     panel_ = Box(lv_layer_top(), 0, 0, 320, 240, kPaper);
     lv_obj_set_style_text_font(panel_, &animal_game_font, 0);
-    ground_ = Box(panel_, 48, kGroundY, 224, 10, 0xE2C48A);
-    lv_obj_set_style_radius(ground_, 5, 0);
+    ground_ = Box(panel_, 78, kGroundY, 164, 12, 0xE2C48A);
+    lv_obj_set_style_radius(ground_, 6, 0);
     lv_obj_remove_flag(ground_, LV_OBJ_FLAG_CLICKABLE);
-    const int tray[kBlocks] = {6, 78, 130, 190, 246};
+    const int tray_x[kBlocks] = {4, 252, 6, 224, 104};
+    const int tray_y[kBlocks] = {54, 52, 122, 120, 202};
     for (int i = 0; i < kBlocks; ++i) {
-        tray_x_[i] = tray[i];
-        tray_y_[i] = 236 - kH[i];
+        tray_x_[i] = tray_x[i];
+        tray_y_[i] = tray_y[i];
         blocks_[i] = lv_image_create(panel_);
         lv_image_set_src(blocks_[i], &sprites_[i].image);
         lv_obj_set_pos(blocks_[i], tray_x_[i], tray_y_[i]);
@@ -209,8 +210,8 @@ void BlockStackGame::LayoutStack() {
     for (int i = 0; i < stacked_; ++i) {
         const int index = stack_[i];
         y -= sprites_[index].h - 2;
-        const int x = BlockStackLogic::kCenterX - sprites_[index].w / 2 +
-                      (i == stacked_ - 1 ? wobble_offset_ : 0);
+        const int lean = stacked_ <= 1 ? wobble_offset_ : (wobble_offset_ * (i + 1)) / stacked_;
+        const int x = BlockStackLogic::kCenterX - sprites_[index].w / 2 + lean;
         if (blocks_[index])
             lv_obj_set_pos(blocks_[index], x, y);
     }

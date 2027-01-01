@@ -73,6 +73,8 @@ private:
     lv_obj_t* action_hand_[2] = {};
     lv_obj_t* cheek_[2] = {};
     lv_obj_t* brow_[2] = {};
+    lv_obj_t* food_ = nullptr;
+    lv_obj_t* note_[2] = {};
 
     Sprite head_sprite_;
     Sprite eye_idle_;
@@ -96,8 +98,15 @@ private:
     Sprite mouth_yawn_;
     Sprite mouth_kiss_;
     Sprite mouth_talk_;
+    Sprite mouth_laugh_;
+    Sprite mouth_shock_;
+    Sprite mouth_hiccup_;
     Sprite cheek_puff_;
     Sprite brow_sprite_;
+    Sprite brow_raise_;
+    Sprite food_sprite_;
+    Sprite note_sprite_;
+    Sprite kiss_heart_;
     Sprite paw_sprite_[2];
     Sprite star_sprite_;
     Sprite heart_sprite_;
@@ -132,8 +141,10 @@ private:
     int action_dx_ = 0;
     int action_dy_ = 0;
     int listen_dx_ = 0;
+    int listen_dy_ = 0;
     int talk_open_ = 0;
     int drawn_listen_dx_ = 99;
+    int drawn_listen_dy_ = 99;
     int drawn_talk_open_ = 99;
     LiveFaceLogic::StarReward stars_;
     bool role_is_user_ = false;
